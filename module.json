@@ -1,0 +1,47 @@
+{
+  "id": "better-theater-custom",
+  "title": "Better Theater (Custom)",
+  "description": "Fork personnel de Better Theater 1.4.1 (TitiMonky). Ne pas activer en même temps que Better Theater. Character portraits float like ghosts in an oval around the screen, without blocking clicks. Players set their own portrait (emotion, mirror); the GM can add any image, spotlight a portrait or lower the curtain. Chat lines appear as speech bubbles. Players can raise their hand to ask for the floor (Alt+L or their portrait menu).",
+  "authors": [
+    {
+      "name": "TitiMonky",
+      "url": "https://github.com/TitiMonky"
+    },
+    {
+      "name": "El1xio",
+      "url": "https://github.com/El1xio"
+    }
+  ],
+  "version": "1.4.1-custom.1",
+  "compatibility": {
+    "minimum": "12",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/better-theater.js"
+  ],
+  "styles": [
+    "styles/better-theater.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    }
+  ],
+  "socket": true,
+  "url": "https://github.com/El1xio/better-theater-custom",
+  "manifest": "https://github.com/El1xio/better-theater-custom/releases/latest/download/module.json",
+  "download": "https://github.com/El1xio/better-theater-custom/releases/download/v1.4.1-custom.1/better-theater-custom.zip",
+  "bugs": "https://github.com/El1xio/better-theater-custom/issues",
+  "flags": {
+    "forkOf": "better-theater",
+    "forkOfVersion": "1.4.1"
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "BTHEATER": {
+    "Ordinal": {
+      "one": "{n}ʳᵉ",
+      "other": "{n}ᵉ"
+    },
+    "Notify": {
+      "Floor": "Better Theater : le MJ vous donne la parole.",
+      "NeedGM": "Better Theater : le MJ doit être connecté pour modifier le théâtre.",
+      "NotOwner": "Better Theater : ce personnage ne vous appartient pas."
+    },
+    "Hand": {
+      "Raised": "Main levée ({rank})",
+      "ClickLower": "Main levée ({rank}) : cliquer pour la baisser",
+      "ClickChoose": "Main levée ({rank}) : donner la parole ou baisser",
+      "Raise": "Lever la main",
+      "Lower": "Baisser la main",
+      "LowerAll": "Baisser toutes les mains",
+      "GiveFloor": "Donner la parole",
+      "GiveFloorTo": "Donner la parole à {name}",
+      "Heading": "Mains levées",
+      "Count": {
+        "one": "{count} main levée",
+        "other": "{count} mains levées"
+      }
+    },
+    "Rename": {
+      "Title": "Nom affiché dans le théâtre",
+      "Placeholder": "Vide = nom de la fiche",
+      "Button": "Renommer"
+    },
+    "Overflow": {
+      "one": "Rangé : {names}",
+      "other": "Rangés : {names}"
+    },
+    "Menu": {
+      "Emote": "Émotion",
+      "Mirror": "Miroir",
+      "Focus": "Mettre en avant",
+      "Rename": "Renommer",
+      "Sheet": "Ouvrir la fiche",
+      "Size": "Taille chez tout le monde (double-clic : 100 %)",
+      "Original": "Taille originale de l'image",
+      "SizeLocal": "Taille chez moi seulement (double-clic : 100 %)",
+      "SizeSync": "Revenir à la taille donnée par le MJ"
+    },
+    "Add": "Ajouter au théâtre",
+    "Remove": "Retirer du théâtre",
+    "Theater": "Théâtre",
+    "State": {
+      "Hidden": "masqué chez moi",
+      "Curtain": "rideau baissé"
+    },
+    "Panel": {
+      "Back": "Retour",
+      "AddCharacter": "Ajouter un personnage",
+      "MyCharacters": "Mes personnages",
+      "AddMyCharacter": "Ajouter mon personnage",
+      "AddName": "Ajouter {name}",
+      "RemoveName": "Retirer {name}",
+      "RemoveMine": "Retirer mes personnages ({count})",
+      "Search": "Rechercher…",
+      "AddImage": "Ajouter une image",
+      "Curtain": "Masquer chez tout le monde",
+      "Hide": "Masquer chez moi",
+      "Clear": "Vider le théâtre",
+      "NoCharacter": "Aucun personnage.",
+      "More": "{count} autres : précisez la recherche."
+    },
+    "Clear": {
+      "Title": "Vider le théâtre",
+      "Content": "Retirer tous les portraits du théâtre ?"
+    },
+    "Settings": {
+      "Max": {
+        "Name": "Portraits affichés au maximum",
+        "Hint": "Au-delà, les images les plus anciennes du MJ se rangent dans une pastille « +N ». Les personnages joueurs restent toujours visibles."
+      },
+      "Bubbles": {
+        "Name": "Bulles de répliques",
+        "Hint": "Une réplique écrite dans le chat par un personnage présent dans le théâtre s'affiche quelques secondes près de son portrait."
+      },
+      "Scale": {
+        "Name": "Taille des portraits",
+        "Hint": "Sur cet ordinateur seulement.",
+        "Small": "Petits",
+        "Normal": "Normaux",
+        "Large": "Grands"
+      },
+      "SizePresets": {
+        "Name": "Tailles des boutons 1 à 5 (%)",
+        "Hint": "Cinq pourcentages séparés par des virgules, pour les boutons 1 à 5 du menu d'un portrait (MJ). Entre 50 et 500. Le bouton 0 remet le portrait à 100 %, comme un second clic sur le bouton actif."
+      },
+      "Float": {
+        "Name": "Flottement des portraits",
+        "Hint": "Les portraits se balancent doucement. Décocher pour des portraits immobiles (ils sursautent toujours quand ils parlent). Sur cet ordinateur seulement."
+      },
+      "Opacity": {
+        "Name": "Opacité des portraits (%)",
+        "Hint": "100 = portraits pleins, plus bas = plus transparents. Sur cet ordinateur seulement."
+      },
+      "Vignette": {
+        "Name": "Fondu des bords (%)",
+        "Hint": "Part de l'image qui s'estompe vers les bords ovales. 0 = image entière, sans fondu ; plus haut = fondu plus large et plus doux. Sur cet ordinateur seulement."
+      },
+      "HandSound": {
+        "Name": "Son des mains levées",
+        "Hint": "Pour le MJ : un petit son quand un joueur lève la main (Alt+L ou menu de son portrait)."
+      }
+    },
+    "Keys": {
+      "Toggle": {
+        "Name": "Masquer / afficher le théâtre",
+        "Hint": "Sur cet ordinateur seulement."
+      },
+      "Hand": {
+        "Name": "Lever / baisser la main",
+        "Hint": "Joueurs : demander la parole au MJ. La main s'affiche sur le portrait et dans la liste des joueurs."
+      }
+    }
+  }
+}
