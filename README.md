@@ -93,3 +93,15 @@ Foundry VTT v12, v13 and v14. Works with any game system; no other module needed
 ## License
 
 MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same license.
+
+## Changelog
+
+### 1.4.1-custom.2
+
+- Enlarged portraits in the oval no longer overflow past the top (or the sides and bottom) of the screen: they are
+  pushed back inside, keeping their place in the oval as much as possible.
+
+### 1.4.1-custom.1
+
+- First release of the fork: draggable portraits for everyone, GM-shared portrait size (50–500%, buttons 0–5,
+  original size) with local player overrides, full-quality uncropped images, per-player appearance settings.

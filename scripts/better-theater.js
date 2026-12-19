@@ -632,8 +632,17 @@ const Stage = {
         x: clamp(saved.x * W, w / 2, W - w / 2) - origin.left,
         y: clamp(saved.y * H, h / 2, H - h / 2) - origin.top
       };
-      else pos = pointAt(path, mid + (i - (n - 1) / 2) * step);
-      const box = { x: pos.x, y: pos.y, w, h };
+      else {
+        // Dans la ronde : un portrait agrandi grandit autour de sa place, mais on le repousse vers l'intérieur pour
+        // qu'il ne dépasse jamais du haut (ni des côtés, ni du bas) de l'écran.
+        const p = pointAt(path, mid + (i - (n - 1) / 2) * step);
+        const m = 12;   // marge : le flottement monte le portrait de 9 px
+        pos = {
+          x: clamp(p.x + origin.left, w / 2 + m, Math.max(w / 2 + m, W - w / 2 - m)) - origin.left,
+          y: clamp(p.y + origin.top, h / 2 + m, Math.max(h / 2 + m, H - h / 2 - m)) - origin.top
+        };
+      }
+      const box ={ x: pos.x, y: pos.y, w, h };
       this.layout.set(entry.id, box);
       let el = this.nodes.get(entry.id);
       if (!el) {
