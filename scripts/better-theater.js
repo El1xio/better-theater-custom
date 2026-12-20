@@ -519,6 +519,7 @@ function saveLocalSize(entry, scale) {
 const Stage = {
   root: null,
   nodes: new Map(),
+  tucked: new Set(),   // portraits cachés chez moi un à un (œil de la cartouche), jusqu'au rechargement
   layout: new Map(),
   path: null,
   menu: null,
@@ -688,7 +689,20 @@ const Stage = {
     const el = document.createElement("div");
     el.className = "bt-pt bt-enter";
     el.dataset.id = entry.id;
-    el.innerHTML = `<div class="bt-float"><div class="bt-bust"><img alt="" draggable="false"></div><div class="bt-name"></div></div>`;
+    el.innerHTML = `<div class="bt-float"><div class="bt-bust"><img alt="" draggable="false"></div><div class="bt-name"><span class="bt-label"></span><button type="button" class="bt-peek fa-solid fa-eye"></button></div></div>`;
+    // Œil sur la cartouche (custom) : cacher ce portrait chez moi, le temps de la session (rechargement = réaffiché).
+    // Caché, il ne reste que la cartouche, avec l'œil barré pour le réafficher.
+    const peek = el.querySelector(".bt-peek");
+    peek.addEventListener("pointerdown", event => event.stopPropagation());
+    peek.addEventListener("dblclick", event => event.stopPropagation());
+    peek.addEventListener("click", event => {
+      event.stopPropagation();
+      const id = el.dataset.id;
+      if (this.tucked.has(id)) this.tucked.delete(id);
+      else this.tucked.add(id);
+      if (this.menuFor === id) this.closeMenu();
+      this.render();
+    });
     const float = el.querySelector(".bt-float");
     float.style.setProperty("--bt-dur", `${(4.2 + Math.random() * 2).toFixed(2)}s`);
     float.style.setProperty("--bt-delay", `${(-Math.random() * 5).toFixed(2)}s`);
@@ -763,7 +777,15 @@ const Stage = {
       img.onload = () => { if (el.dataset.src === src) rememberSize(src, img); };
       img.src = src;
     }
-    el.querySelector(".bt-name").textContent = entry.name;
+    el.querySelector(".bt-label").textContent = entry.name;
+    const tucked = this.tucked.has(entry.id);
+    el.classList.toggle("bt-tucked", tucked);
+    const peekBtn = el.querySelector(".bt-peek");
+    const peekTip = t(tucked ? "Menu.Unpeek" : "Menu.Peek");
+    peekBtn.classList.toggle("fa-eye", !tucked);
+    peekBtn.classList.toggle("fa-eye-slash", tucked);
+    peekBtn.dataset.tooltip = peekTip;
+    peekBtn.setAttribute("aria-label", peekTip);
     el.classList.toggle("bt-pc", entry.pc);
     el.classList.toggle("bt-mirror", !!entry.mirror);
     el.classList.toggle("bt-focus", stage.focus === entry.id);
@@ -956,7 +978,7 @@ const Stage = {
     el._btBubble?.remove();
     const bubble = document.createElement("div");
     bubble.className = `bt-bubble${emote ? " bt-bubble-emote" : ""}`;
-    bubble.innerHTML = `<b>${esc(el.querySelector(".bt-name").textContent)}</b>${esc(text)}`;
+    bubble.innerHTML = `<b>${esc(el.querySelector(".bt-label").textContent)}</b>${esc(text)}`;
     this.root.append(bubble);
     el._btBubble = bubble;
     // La bulle se place du côté intérieur de l'écran, vers le centre de la ronde.

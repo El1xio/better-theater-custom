@@ -42,7 +42,9 @@
       "Size": "Taille chez tout le monde (double-clic : 100 %)",
       "Original": "Taille originale de l'image",
       "SizeLocal": "Taille chez moi seulement (double-clic : 100 %)",
-      "SizeSync": "Revenir à la taille donnée par le MJ"
+      "SizeSync": "Revenir à la taille donnée par le MJ",
+      "Peek": "Cacher ce portrait chez moi",
+      "Unpeek": "Réafficher ce portrait"
     },
     "Add": "Ajouter au théâtre",
     "Remove": "Retirer du théâtre",

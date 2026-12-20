@@ -44,7 +44,9 @@
       "Size": "Size for everyone (double-click: 100%)",
       "Original": "Original image size",
       "SizeLocal": "Size for me only (double-click: 100%)",
-      "SizeSync": "Back to the size set by the GM"
+      "SizeSync": "Back to the size set by the GM",
+      "Peek": "Hide this portrait for me",
+      "Unpeek": "Show this portrait again"
     },
     "Add": "Add to theater",
     "Remove": "Remove from theater",

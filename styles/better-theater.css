@@ -107,8 +107,9 @@
   bottom: 0;
   transform: translateX(-50%);
   max-width: 150%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
   font: 700 clamp(12px, 1.5vh, 18px) var(--bt-display);
   letter-spacing: .03em;
@@ -116,6 +117,35 @@
   text-shadow: 0 0 6px #000, 0 0 3px #000, 0 1px 0 #000;
 }
 #bt-stage .bt-pt.bt-pc .bt-name { color: #f3e6c4; }
+#bt-stage .bt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Œil de la cartouche (custom) : visible au survol du portrait ; portrait caché = seulement la cartouche, œil barré. */
+#bt-stage .bt-peek {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bt-rule);
+  border-radius: 50%;
+  background: rgba(12, 18, 34, .85);
+  color: var(--bt-ink);
+  font-size: .7em;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity .2s;
+}
+#bt-stage .bt-pt:hover .bt-peek,
+#bt-stage .bt-pt.bt-tucked .bt-peek { opacity: 1; }
+#bt-stage .bt-peek:hover { border-color: var(--bt-gold); color: var(--bt-gold); }
+#bt-stage .bt-pt.bt-tucked .bt-peek { color: var(--bt-gold); border-color: var(--bt-gold); }
+#bt-stage .bt-pt.bt-tucked { pointer-events: none; }
+#bt-stage .bt-pt.bt-tucked .bt-name { pointer-events: auto; opacity: .75; }
+#bt-stage .bt-pt.bt-tucked .bt-bust,
+#bt-stage .bt-pt.bt-tucked .bt-emote { opacity: 0; transition: opacity .35s; }
 
 #bt-stage .bt-emote {
   position: absolute;
