@@ -233,6 +233,13 @@ const ACTIONS = {
     if (s.focus === id) s.focus = null;
     return true;
   },
+  // Cacher un portrait chez tout le monde (custom, MJ) : les joueurs ne le voient plus, le MJ le voit en transparence.
+  veil(s, { id }, user) {
+    const entry = s.entries.find(e => e.id === id);
+    if (!user.isGM || !entry) return false;
+    entry.veiled = !entry.veiled;
+    return true;
+  },
   focus(s, { id }, user) {
     if (!user.isGM) return false;
     s.focus = s.focus === id ? null : id;
@@ -546,7 +553,7 @@ const Stage = {
 
   ordered() {
     const stage = readStage();
-    const all = stage.entries.map(describe).filter(Boolean);
+    const all = stage.entries.map(describe).filter(e => e && (game.user.isGM || !e.veiled));   // caché par le MJ
     const pcs = all.filter(e => e.pc);
     let others = all.filter(e => !e.pc);
     const room = Math.max(0, setting("max") - pcs.length);
@@ -689,7 +696,7 @@ const Stage = {
     const el = document.createElement("div");
     el.className = "bt-pt bt-enter";
     el.dataset.id = entry.id;
-    el.innerHTML = `<div class="bt-float"><div class="bt-bust"><img alt="" draggable="false"></div><div class="bt-name"><span class="bt-label"></span><button type="button" class="bt-peek fa-solid fa-eye"></button></div></div>`;
+    el.innerHTML = `<div class="bt-float"><div class="bt-bust"><img alt="" draggable="false"></div><div class="bt-name"><span class="bt-label"></span><button type="button" class="bt-peek"><i class="fa-solid fa-eye"></i></button></div></div>`;
     // Œil sur la cartouche (custom) : cacher ce portrait chez moi, le temps de la session (rechargement = réaffiché).
     // Caché, il ne reste que la cartouche, avec l'œil barré pour le réafficher.
     const peek = el.querySelector(".bt-peek");
@@ -780,10 +787,11 @@ const Stage = {
     el.querySelector(".bt-label").textContent = entry.name;
     const tucked = this.tucked.has(entry.id);
     el.classList.toggle("bt-tucked", tucked);
-    const peekBtn = el.querySelector(".bt-peek");
+    el.classList.toggle("bt-veiled", !!entry.veiled);
+    const peekBtn = el.querySelector(".bt-peek"), peekIcon = peekBtn.firstElementChild;
     const peekTip = t(tucked ? "Menu.Unpeek" : "Menu.Peek");
-    peekBtn.classList.toggle("fa-eye", !tucked);
-    peekBtn.classList.toggle("fa-eye-slash", tucked);
+    peekIcon.classList.toggle("fa-eye", !tucked);
+    peekIcon.classList.toggle("fa-eye-slash", tucked);
     peekBtn.dataset.tooltip = peekTip;
     peekBtn.setAttribute("aria-label", peekTip);
     el.classList.toggle("bt-pc", entry.pc);
@@ -863,6 +871,7 @@ const Stage = {
       + (gm ? btn("focus", `<i class="fa-solid fa-star"></i>`, t("Menu.Focus"), stage.focus === id) : "")
       + (gm ? btn("rename", `<i class="fa-solid fa-signature"></i>`, t("Menu.Rename")) : "")
       + (entry.actorId ? btn("sheet", `<i class="fa-solid fa-id-card"></i>`, t("Menu.Sheet")) : "")
+      + (gm ? btn("veil", `<i class="fa-solid fa-${entry.veiled ? "eye-slash" : "eye"}"></i>`, t(entry.veiled ? "Menu.Unveil" : "Menu.Veil"), !!entry.veiled) : "")
       + btn("remove", `<i class="fa-solid fa-xmark"></i>`, t("Remove"), false, `data-danger`)
       + `</div>` : "";
     this.menu.innerHTML = mainRows
@@ -923,6 +932,7 @@ const Stage = {
       if (act === "emote") request("emote", { id, emote: b.dataset.emote });
       else if (act === "mirror") request("mirror", { id });
       else if (act === "focus") request("focus", { id });
+      else if (act === "veil") { this.closeMenu(); request("veil", { id }); return; }
       else if (act === "rename") { this.closeMenu(); promptRename(entry); return; }
       else if (act === "sheet") { this.closeMenu(); actorOf(entry)?.sheet?.render(true); return; }
       else if (act === "remove") { this.closeMenu(); request("remove", { id }); return; }

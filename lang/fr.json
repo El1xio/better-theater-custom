@@ -44,7 +44,9 @@
       "SizeLocal": "Taille chez moi seulement (double-clic : 100 %)",
       "SizeSync": "Revenir à la taille donnée par le MJ",
       "Peek": "Cacher ce portrait chez moi",
-      "Unpeek": "Réafficher ce portrait"
+      "Unpeek": "Réafficher ce portrait",
+      "Veil": "Cacher chez tout le monde",
+      "Unveil": "Réafficher chez tout le monde"
     },
     "Add": "Ajouter au théâtre",
     "Remove": "Retirer du théâtre",

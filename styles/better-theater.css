@@ -133,6 +133,8 @@
   color: var(--bt-ink);
   font-size: .7em;
   line-height: 1;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   pointer-events: auto;
   opacity: 0;
@@ -142,6 +144,9 @@
 #bt-stage .bt-pt.bt-tucked .bt-peek { opacity: 1; }
 #bt-stage .bt-peek:hover { border-color: var(--bt-gold); color: var(--bt-gold); }
 #bt-stage .bt-pt.bt-tucked .bt-peek { color: var(--bt-gold); border-color: var(--bt-gold); }
+#bt-stage .bt-peek i { margin: 0; font-size: 1em; }
+/* Caché chez tout le monde par le MJ (custom) : seul le MJ le voit, en transparence. */
+#bt-stage .bt-pt.bt-veiled .bt-float { opacity: .35; }
 #bt-stage .bt-pt.bt-tucked { pointer-events: none; }
 #bt-stage .bt-pt.bt-tucked .bt-name { pointer-events: auto; opacity: .75; }
 #bt-stage .bt-pt.bt-tucked .bt-bust,

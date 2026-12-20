@@ -53,7 +53,7 @@ Inserts or in the original Better Theater are picked up automatically.
 
 - **Add an image**: pick any picture; its file name becomes the portrait's name.
 - **Add a character**: a searchable list, player characters first.
-- Click any portrait to **spotlight** it, **rename** it, set its size for everyone, set an emotion, mirror it, open the
+- Click any portrait to **hide it for everyone** (you still see it, faded), **spotlight** it, **rename** it, set its size for everyone, set an emotion, mirror it, open the
   sheet or remove it.
 - **Hide for everyone**: lowers the curtain. Players no longer see the theater; you still see it, faded.
 - **Clear the theater**: removes every portrait at once (asks for confirmation first).
@@ -97,6 +97,12 @@ Foundry VTT v12, v13 and v14. Works with any game system; no other module needed
 MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same license.
 
 ## Changelog
+
+### 1.4.1-custom.5
+
+- New **hide for everyone** button (eye) in a portrait's menu, for the GM: players no longer see that portrait; the GM
+  still sees it, faded, and clicks the button again to bring it back.
+- Fixed the eye icon on the name plates, which showed as an empty box.
 
 ### 1.4.1-custom.4
 

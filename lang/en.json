@@ -46,7 +46,9 @@
       "SizeLocal": "Size for me only (double-click: 100%)",
       "SizeSync": "Back to the size set by the GM",
       "Peek": "Hide this portrait for me",
-      "Unpeek": "Show this portrait again"
+      "Unpeek": "Show this portrait again",
+      "Veil": "Hide for everyone",
+      "Unveil": "Show for everyone"
     },
     "Add": "Add to theater",
     "Remove": "Remove from theater",
