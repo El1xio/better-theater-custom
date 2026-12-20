@@ -1071,6 +1071,13 @@ function injectControls() {
       if (!actor?.isOwner) return void ui.notifications.warn(t("Notify.NotOwner"));
       if (!isStaged(actor)) request("addActor", { actorId: actor.id });
     });
+    // Bouton œil (custom) : masquer / afficher les portraits chez moi en un clic (comme Alt+H).
+    const eye = document.createElement("button");
+    eye.type = "button";
+    eye.className = "ui-control icon fa-solid fa-eye";
+    eye.dataset.bt = "hide";
+    eye.addEventListener("click", () => game.settings.set(ID, "hidden", !setting("hidden")));
+    group.append(eye);
     const before = controls.querySelector(".control-buttons");
     if (before) controls.insertBefore(group, before);
     else controls.append(group);
@@ -1091,6 +1098,15 @@ function injectControls() {
   button.classList.toggle("bt-alert", hidden || curtain);
   button.dataset.tooltip = tip;
   button.setAttribute("aria-label", tip);
+  const eye = group.querySelector('[data-bt="hide"]');
+  if (eye) {
+    const eyeTip = t(hidden ? "Panel.Show" : "Panel.Hide");
+    eye.classList.toggle("fa-eye", !hidden);
+    eye.classList.toggle("fa-eye-slash", hidden);
+    eye.classList.toggle("bt-off", hidden);
+    eye.dataset.tooltip = eyeTip;
+    eye.setAttribute("aria-label", eyeTip);
+  }
   Panel.refresh();
 }
 

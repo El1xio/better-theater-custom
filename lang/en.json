@@ -67,7 +67,8 @@
       "Hide": "Hide for me",
       "Clear": "Clear the theater",
       "NoCharacter": "No characters.",
-      "More": "{count} more: refine your search."
+      "More": "{count} more: refine your search.",
+      "Show": "Show for me (Alt+H)"
     },
     "Clear": {
       "Title": "Clear the theater",

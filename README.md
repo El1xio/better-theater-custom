@@ -45,7 +45,7 @@ Inserts or in the original Better Theater are picked up automatically.
 - Click your portrait to open its menu: **emotion** badge, **mirror**, **open the sheet**, **remove**, raise your hand,
   and the size controls (for you only).
 - Click someone else's portrait to change its size on your screen.
-- **Hide for me**: hides the theater on your screen only (Alt+H).
+- **Hide for me**: hides the theater on your screen only (eye button next to 🎭, or Alt+H).
 
 ## For the GM
 
@@ -95,6 +95,11 @@ Foundry VTT v12, v13 and v14. Works with any game system; no other module needed
 MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same license.
 
 ## Changelog
+
+### 1.4.1-custom.3
+
+- New **eye button** next to the 🎭 button: hides / shows the portraits on your screen in one click (same as Alt+H).
+  It turns gold with a crossed eye while the theater is hidden.
 
 ### 1.4.1-custom.2
 

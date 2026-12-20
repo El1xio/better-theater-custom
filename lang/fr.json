@@ -65,7 +65,8 @@
       "Hide": "Masquer chez moi",
       "Clear": "Vider le théâtre",
       "NoCharacter": "Aucun personnage.",
-      "More": "{count} autres : précisez la recherche."
+      "More": "{count} autres : précisez la recherche.",
+      "Show": "Afficher chez moi (Alt+H)"
     },
     "Clear": {
       "Title": "Vider le théâtre",

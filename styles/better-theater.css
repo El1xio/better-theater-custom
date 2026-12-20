@@ -271,6 +271,7 @@
 #chat-notifications #chat-controls .bt-controls { flex-direction: column; margin-top: 8px; }
 #chat-controls .bt-controls [data-bt] { position: relative; }
 #chat-controls .bt-controls [data-bt][aria-expanded="true"] { color: var(--bt-gold, #e2bb68); }
+#chat-controls .bt-controls [data-bt="hide"].bt-off { color: var(--bt-gold, #e2bb68); }
 /* Pastille : masqué chez moi ou rideau baissé. */
 #chat-controls .bt-controls [data-bt].bt-alert::after {
   content: "";
