@@ -48,7 +48,9 @@
       "Peek": "Hide this portrait for me",
       "Unpeek": "Show this portrait again",
       "Veil": "Hide for everyone",
-      "Unveil": "Show for everyone"
+      "Unveil": "Show for everyone",
+      "Rig": "Images and rig",
+      "Voice": "Speak as this portrait (mic mode)"
     },
     "Add": "Add to theater",
     "Remove": "Remove from theater",
@@ -67,12 +69,15 @@
       "RemoveMine": "Remove my characters ({count})",
       "Search": "Search…",
       "AddImage": "Add an image",
+      "Novel": "Light novel mode",
       "Curtain": "Hide for everyone",
       "Hide": "Hide for me",
       "Clear": "Clear the theater",
       "NoCharacter": "No characters.",
       "More": "{count} more: refine your search.",
-      "Show": "Show for me (Alt+H)"
+      "Show": "Show for me (Alt+H)",
+      "Mic": "Mic mode",
+      "MyMic": "My microphone"
     },
     "Clear": {
       "Title": "Clear the theater",
@@ -113,6 +118,18 @@
       "HandSound": {
         "Name": "Raised hand sound",
         "Hint": "For the GM: a short sound when a player raises their hand (Alt+L or their portrait menu)."
+      },
+      "MicGray": {
+        "Name": "Mic mode: gray when silent (%)",
+        "Hint": "0 = normal colors, 100 = fully gray and dark. For the whole table."
+      },
+      "MicJump": {
+        "Name": "Mic mode: hop height (%)",
+        "Hint": "Share of the portrait's height. 0 = no hop. For the whole table."
+      },
+      "MicBounce": {
+        "Name": "Mic mode: keep hopping",
+        "Hint": "Checked: the portrait hops as long as the player speaks. Unchecked: a single hop each time they start speaking."
       }
     },
     "Keys": {
@@ -123,6 +140,57 @@
       "Hand": {
         "Name": "Raise / lower hand",
         "Hint": "Players: ask the GM for the floor. The hand shows on the portrait and in the players list."
+      },
+      "Talk": {
+        "Name": "I'm speaking (hold)",
+        "Hint": "Mic mode: animates your portrait while the key is held, without using the microphone."
+      }
+    },
+    "Mic": {
+      "AskTitle": "Mic mode",
+      "Ask": "The GM turned on mic mode: your portrait comes alive when you speak. Use your microphone? The sound stays on your computer, only \"speaking / not speaking\" is sent.",
+      "Use": "Use my microphone",
+      "Device": "Microphone",
+      "DefaultDevice": "Default microphone",
+      "Threshold": "Sensitivity: put the slider just above the level reached when you are silent.",
+      "As": "I speak as: {name}",
+      "AsNobody": "None of your characters is on stage.",
+      "AsNobodyGM": "I speak as nobody: spotlight a portrait, or click the microphone in its menu.",
+      "Key": "Without a microphone: hold {key} while you speak.",
+      "Privacy": "The sound stays on this computer. Muting yourself in Discord does not mute it here.",
+      "Insecure": "The browser blocks the microphone on an http address. In Chrome or Edge: open chrome://flags/#unsafely-treat-insecure-origin-as-secure, enter {origin}, choose \"Enabled\", then restart the browser.",
+      "InsecureShort": "Better Theater: the browser blocks the microphone on this address (http). See 🎭 > My microphone, or hold {key} while speaking.",
+      "Denied": "Better Theater: microphone access denied. Allow it in the browser (icon left of the address), then turn it on again.",
+      "Missing": "Better Theater: microphone not found, or already used by another program."
+    },
+    "Rig": {
+      "Title": "Images and rig: {name}",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "Browse": "Choose an image",
+      "Default": "Empty = usual image",
+      "Empty": "Optional",
+      "Mode": {
+        "images": "Whole images",
+        "layers": "Layered rig"
+      },
+      "Hint": {
+        "images": "One complete image per pose, only one visible at a time. Two are enough: idle and speaking.",
+        "layers": "Transparent layers, all the same size, stacked in this order. The mouth follows the voice and the eyes blink on their own."
+      },
+      "Slot": {
+        "idle": "Idle",
+        "talk": "Speaking",
+        "loud": "Speaking loudly",
+        "blink": "Eyes closed",
+        "talkBlink": "Speaking, eyes closed",
+        "body": "Body",
+        "eyes": "Eyes open",
+        "eyesClosed": "Eyes closed",
+        "mouth": "Mouth closed",
+        "mouthHalf": "Mouth half open",
+        "mouthOpen": "Mouth open",
+        "front": "Foreground"
       }
     }
   }

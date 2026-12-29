@@ -61,6 +61,8 @@ function readStage() {
     entries: Array.isArray(s.entries) ? s.entries : [],
     focus: s.focus ?? null,
     curtain: !!s.curtain,
+    novel: !!s.novel,
+    mic: !!s.mic,
     hands: Array.isArray(s.hands) ? s.hands : []
   };
 }
@@ -88,9 +90,11 @@ function describe(entry) {
   const actor = actorOf(entry);
   if (entry.actorId && !actor) return null;
   const player = playerOf(actor);
+  const rig = entry.noRig ? null : cleanRig(actor ? actor.flags?.[ID]?.rig : entry.rig);
   return {
     ...entry,
-    img: entry.img || actor?.flags?.[ID]?.portrait || actor?.flags?.["better-theater"]?.portrait || actor?.flags?.theatre?.baseinsert || actor?.img || FALLBACK_IMG,
+    rig,
+    img: rigMain(rig) || entry.img || actor?.flags?.[ID]?.portrait || actor?.flags?.["better-theater"]?.portrait || actor?.flags?.theatre?.baseinsert || actor?.img || FALLBACK_IMG,
     name: entry.name || actor?.flags?.theatre?.name || actor?.name || "?",
     pc: !!actor?.hasPlayerOwner,
     color: player ? String(player.color?.css ?? player.color) : null
@@ -117,8 +121,8 @@ function handEntry(hand, entries) {
 
 const ordinal = n => plural("Ordinal", n, {}, "ordinal");
 
-function handKey() {
-  const binding = game.keybindings.get(ID, "hand")?.[0];
+function handKey(action = "hand") {
+  const binding = game.keybindings.get(ID, action)?.[0];
   if (!binding) return "";
   const Config = foundry.applications.sidebar?.apps?.ControlsConfig;
   if (Config) return Config.humanizeBinding(binding);
@@ -268,6 +272,25 @@ const ACTIONS = {
     s.curtain = !s.curtain;
     return true;
   },
+  // Mode light novel (custom, MJ) : portraits alignés en bas de l'écran au lieu de la ronde, chez tout le monde.
+  novel(s, _data, user) {
+    if (!user.isGM) return false;
+    s.novel = !s.novel;
+    return true;
+  },
+  // Mode micro (custom, MJ) : voir Voice.
+  mic(s, _data, user) {
+    if (!user.isGM) return false;
+    s.mic = !s.mic;
+    return true;
+  },
+  // Images multiples d'une image du MJ (celles d'un personnage sont sur sa fiche).
+  rig(s, { id, rig }, user) {
+    const entry = s.entries.find(e => e.id === id);
+    if (!user.isGM || !entry || entry.actorId) return false;
+    entry.rig = cleanRig(rig);
+    return true;
+  },
   clear(s, _data, user) {
     if (!user.isGM) return false;
     s.entries = [];
@@ -325,23 +348,25 @@ function onSocket(msg) {
   if (msg?.type === "request" && isLeadGM()) run(msg.action, msg.data, game.users.get(msg.userId));
   else if (msg?.type === "speak") Stage.speak(msg.id, msg.ms);
   else if (msg?.type === "floor") onFloor(msg);
+  else if (msg?.type === "voice" && msg.userId !== game.user.id) Voice.receive(msg);
 }
 
 const isStaged = actor => !!actor && readStage().entries.some(e => e.actorId === actor.id);
 const toggleActor = actor => request(isStaged(actor) ? "removeActor" : "addActor", { actorId: actor.id });
 
-function pickImage() {
+function openPicker(callback, current = "") {
   const FP = foundry.applications.apps?.FilePicker?.implementation ?? FilePicker;   // v12 : FilePicker global (Application V1)
-  const picker = new FP({
-    type: "image",
-    callback: path => {
-      const file = decodeURIComponent(path.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "");
-      const name = file.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
-      request("addImage", { img: path, name: name ? name[0].toUpperCase() + name.slice(1) : "" });
-    }
-  });
+  const picker = new FP({ type: "image", current, callback });
   if (isV12()) picker.render(true);
   else picker.render({ force: true });
+}
+
+function pickImage() {
+  openPicker(path => {
+    const file = decodeURIComponent(path.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "");
+    const name = file.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    request("addImage", { img: path, name: name ? name[0].toUpperCase() + name.slice(1) : "" });
+  });
 }
 
 async function promptRename(entry) {
@@ -474,21 +499,50 @@ function fitPath(area, obstacles, s) {
   return path;
 }
 
+/* ---------------------------------------------------- mode light novel */
+
+const NOVEL_HEIGHT = 0.42;      // hauteur d'un portrait à 100 % (part de la fenêtre) : 200 % remplit presque l'écran
+
+// Centres (x) des portraits alignés en bas, de gauche à droite : côte à côte et centrés s'ils tiennent, sinon ils se
+// chevauchent régulièrement, chacun gardant sa taille.
+function novelRow(widths, area) {
+  const avail = area.x1 - area.x0;
+  const sum = widths.reduce((a, w) => a + w, 0);
+  const total = sum + GAP * (widths.length - 1);
+  if (total <= avail) {
+    let x = (area.x0 + area.x1 - total) / 2;
+    return widths.map(w => { const c = x + w / 2; x += w + GAP; return c; });
+  }
+  const last = widths[widths.length - 1] ?? 0;
+  const k = Math.max(0, avail - last) / ((sum - last) || 1);
+  let x = area.x0;
+  return widths.map(w => {
+    const c = clamp(x + w / 2, area.x0 + w / 2, Math.max(area.x0 + w / 2, area.x1 - w / 2));
+    x += w * k;
+    return c;
+  });
+}
+
 /* ------------------------------------------- portraits déplacés (local) */
 
 // Chacun peut sortir un portrait de la ronde et le poser où il veut sur son écran ; la position reste chez lui
 // (réglage client), en fraction de la fenêtre pour suivre les redimensionnements. Clé : le personnage s'il y en a
 // un (il retrouve sa place s'il revient sur scène), sinon l'entrée. Double-clic : retour dans la ronde.
 const posKey = entry => (entry.actorId ? `a_${entry.actorId}` : `e_${entry.id}`);
+// Mode light novel : places à part (le portrait ne s'y déplace que de gauche à droite), celles de la ronde sont gardées.
+const placeKey = (entry, novel = readStage().novel) => (novel ? `novel_${posKey(entry)}` : posKey(entry));
 const readPositions = () => ({ ...(game.settings.get(ID, "positions") ?? {}) });
 
 function savePosition(entry, pos) {
   const all = readPositions();
-  if (pos) all[posKey(entry)] = pos;
-  else delete all[posKey(entry)];
+  if (pos) all[placeKey(entry)] = pos;
+  else delete all[placeKey(entry)];
   // Ménage : images retirées de la scène.
   const ids = new Set(readStage().entries.map(e => e.id));
-  for (const k of Object.keys(all)) if (k.startsWith("e_") && !ids.has(k.slice(2))) delete all[k];
+  for (const k of Object.keys(all)) {
+    const own = k.replace(/^novel_/, "");
+    if (own.startsWith("e_") && !ids.has(own.slice(2))) delete all[k];
+  }
   return game.settings.set(ID, "positions", all);
 }
 
@@ -520,6 +574,376 @@ function saveLocalSize(entry, scale) {
   for (const k of Object.keys(all)) if (k.startsWith("e_") && !ids.has(k.slice(2))) delete all[k];
   return game.settings.set(ID, "localSizes", all);
 }
+
+/* ------------------------------------------- images multiples et rig */
+
+// Un personnage peut avoir plusieurs images (flag « rig » de la fiche, ou de l'entrée pour une image du MJ) :
+//  - « images » : des portraits entiers, un seul visible à la fois (repos, parle, parle fort, yeux fermés…) ;
+//  - « layers » : un rig, des calques transparents de même taille empilés (corps, yeux, bouche, premier plan).
+// La première case de chaque liste est l'image principale : c'est elle qui donne ses proportions au portrait.
+const POSES = {
+  images: ["idle", "talk", "loud", "blink", "talkBlink"],
+  layers: ["body", "eyes", "eyesClosed", "mouth", "mouthHalf", "mouthOpen", "front"]
+};
+
+function cleanRig(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const rig = { mode: raw.mode === "layers" ? "layers" : "images" };
+  for (const [mode, slots] of Object.entries(POSES)) {
+    rig[mode] = Object.fromEntries(slots.map(s => [s, String(raw[mode]?.[s] ?? "").trim()]));
+  }
+  return rig;
+}
+const rigMain = rig => (rig ? rig[rig.mode][POSES[rig.mode][0]] : "");
+
+// Cases visibles selon l'état : en train de parler, ouverture de la bouche (0 à 2), yeux fermés.
+// Une case vide est remplacée par la plus proche.
+function rigVisible(rig, { on, mouth, blink }) {
+  const s = rig[rig.mode];
+  const first = (...slots) => slots.find(k => s[k]);
+  if (rig.mode === "images") {
+    let slot = "idle";
+    if (on) slot = first(...(mouth > 1 ? ["loud"] : []), "talk", "loud") ?? "idle";
+    if (blink) slot = (on ? first("talkBlink") : first("blink")) ?? slot;
+    return new Set([slot]);
+  }
+  const eyes = blink ? first("eyesClosed", "eyes") : "eyes";
+  const lips = !on || !mouth ? "mouth" : mouth > 1 ? first("mouthOpen", "mouthHalf", "mouth") : first("mouthHalf", "mouthOpen", "mouth");
+  return new Set(["body", eyes, lips, "front"]);
+}
+
+// Vue d'un personnage dans une boîte qui contient déjà l'image principale : ajoute les autres images et les commute.
+function makeRigView(box) {
+  const main = box.querySelector("img");
+  const state = { on: false, mouth: 0, blink: false };
+  let rig = null, key = "", timer = 0;
+  const show = () => {
+    const visible = rig ? rigVisible(rig, state) : null;
+    main.classList.toggle("bt-off", !!visible && !visible.has(POSES[rig.mode][0]));
+    for (const img of box.querySelectorAll(".bt-layer")) img.classList.toggle("bt-off", !visible?.has(img.dataset.slot));
+  };
+  // Clignement au hasard, toutes les 2,5 à 6 secondes.
+  const blinkLater = () => {
+    timer = setTimeout(() => {
+      if (!box.isConnected) return;
+      state.blink = true;
+      show();
+      timer = setTimeout(() => { state.blink = false; show(); blinkLater(); }, 140);
+    }, 2500 + Math.random() * 3500);
+  };
+  return {
+    set(next) {
+      const k = next ? JSON.stringify(next) : "";
+      if (k === key) return;
+      key = k;
+      rig = next;
+      clearTimeout(timer);
+      state.blink = false;
+      box.querySelectorAll(".bt-layer").forEach(img => img.remove());
+      if (rig) {
+        const slots = rig[rig.mode];
+        for (const slot of POSES[rig.mode].slice(1)) {
+          if (!slots[slot]) continue;
+          const img = document.createElement("img");
+          img.alt = "";
+          img.draggable = false;
+          img.className = "bt-layer bt-off";
+          img.dataset.slot = slot;
+          img.src = slots[slot];
+          box.append(img);
+        }
+        if (slots.blink || slots.talkBlink || slots.eyesClosed) blinkLater();
+      }
+      show();
+    },
+    pose(on, mouth) {
+      if (state.on === on && state.mouth === mouth) return;
+      state.on = on;
+      state.mouth = mouth;
+      show();
+    }
+  };
+}
+
+// Fenêtre « Images et rig » : chemins des images, avec un aperçu qui parle et cligne des yeux.
+async function editRig(entry) {
+  const actor = actorOf(entry);
+  const rig = cleanRig(entry.rig) ?? cleanRig({});
+  const raw = readStage().entries.find(e => e.id === entry.id) ?? entry;   // image habituelle, sans le rig
+  const plain = describe({ ...raw, noRig: true })?.img ?? FALLBACK_IMG;
+  const dialog = new foundry.applications.api.DialogV2({
+    window: { title: t("Rig.Title", { name: entry.name }), icon: "fa-solid fa-images" },
+    position: { width: 640 },
+    content: `<div class="bt-rig"></div>`,
+    buttons: [
+      {
+        action: "save", label: t("Rig.Save"), icon: "fa-solid fa-floppy-disk", default: true,
+        callback: () => (actor ? actor.update({ [`flags.${ID}.rig`]: rig }) : request("rig", { id: entry.id, rig }))
+      },
+      { action: "cancel", label: t("Rig.Cancel"), icon: "fa-solid fa-xmark" }
+    ]
+  });
+  await dialog.render({ force: true });
+  const root = dialog.element.querySelector(".bt-rig");
+  const browse = game.user.can("FILES_BROWSE");
+  root.innerHTML = `<div class="bt-rig-side"><div class="bt-rig-view"><img alt="" draggable="false"></div></div>`
+    + `<div class="bt-rig-main"><div class="bt-rig-modes">`
+    + ["images", "layers"].map(m => `<button type="button" data-mode="${m}">${t(`Rig.Mode.${m}`)}</button>`).join("")
+    + `</div><p class="hint"></p><div class="bt-rig-slots"></div></div>`;
+  const box = root.querySelector(".bt-rig-view");
+  const main = box.querySelector("img");
+  const view = makeRigView(box);
+  const preview = () => {
+    main.src = rigMain(rig) || plain;
+    view.set(structuredClone(rig));
+  };
+  const draw = () => {
+    root.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === rig.mode));
+    root.querySelector(".hint").textContent = t(`Rig.Hint.${rig.mode}`);
+    root.querySelector(".bt-rig-slots").innerHTML = POSES[rig.mode].map(slot => `<label>${t(`Rig.Slot.${slot}`)}</label>`
+      + `<input type="text" data-slot="${slot}" value="${esc(rig[rig.mode][slot])}" placeholder="${esc(t(slot === "idle" || slot === "body" ? "Rig.Default" : "Rig.Empty"))}">`
+      + (browse ? `<button type="button" data-browse="${slot}" aria-label="${t("Rig.Browse")}" data-tooltip="${t("Rig.Browse")}"><i class="fa-solid fa-file-image"></i></button>` : "<span></span>")).join("");
+    preview();
+  };
+  root.addEventListener("click", event => {
+    const b = event.target.closest("button");
+    if (!b) return;
+    if (b.dataset.mode) {
+      rig.mode = b.dataset.mode;
+      draw();
+    } else if (b.dataset.browse) {
+      const mode = rig.mode, slot = b.dataset.browse;
+      openPicker(path => { rig[mode][slot] = path; draw(); }, rig[mode][slot]);
+    }
+  });
+  root.addEventListener("change", event => {
+    const slot = event.target.dataset.slot;
+    if (!slot) return;
+    rig[rig.mode][slot] = event.target.value.trim();
+    preview();
+  });
+  draw();
+  // L'aperçu parle deux secondes sur quatre.
+  let i = 0;
+  const timer = setInterval(() => {
+    if (!root.isConnected) return clearInterval(timer);
+    i++;
+    const on = i % 28 < 14;
+    view.pose(on, on ? [1, 2, 1, 0][i % 4] : 0);
+  }, 140);
+}
+
+/* ------------------------------------------------------------ mode micro */
+
+// Le MJ allume le mode micro pour tout le monde : les portraits sont gris, et celui dont le joueur parle saute et
+// reprend ses couleurs. Chaque navigateur écoute son propre micro (s'il a dit oui) et n'envoie aux autres que « parle /
+// ne parle plus » et l'ouverture de la bouche ; le son ne quitte jamais l'ordinateur et n'est pas enregistré.
+// Les navigateurs ne donnent le micro qu'en HTTPS ou sur localhost : sinon, touche « je parle » à maintenir.
+const MIC_TICK = 50;
+const MIC_HOLD = 450;           // silence toléré entre deux mots avant de repasser en gris (ms)
+const MIC_LOUD = 12;            // dB au-dessus du seuil : bouche grande ouverte
+const MIC_MIN = -70, MIC_MAX = -15;
+const VOICE_ALIVE = 1000;       // rappel envoyé tant qu'on parle ; sans nouvelles, les autres coupent
+const VOICE_LOST = 3000;
+
+const Voice = {
+  speakers: new Map(),          // userId → { id: portrait, mouth, timer }
+  stream: null,
+  ctx: null,
+  analyser: null,
+  buffer: null,
+  token: 0,                     // démarrage en cours : un arrêt entre-temps l'annule
+  starting: false,
+  error: null,                  // « Insecure », « Denied » ou « Missing »
+  timer: 0,
+  db: -100,
+  streak: 0,
+  lastLoud: -Infinity,
+  held: false,                  // touche « je parle »
+  sent: { id: null, mouth: 0, at: 0 },
+  wasOn: false,
+  asking: false,
+
+  available: () => !!navigator.mediaDevices?.getUserMedia,
+
+  // Portrait que je fais parler : celui choisi dans son menu, sinon le personnage du joueur ; pour le MJ, le portrait
+  // mis en avant s'il n'est pas à un joueur.
+  entry(stage = readStage()) {
+    const mine = stage.entries.filter(e => canEdit(game.user, e));
+    const chosen = setting("voiceAs");
+    const pick = chosen && mine.find(e => posKey(e) === chosen);
+    if (pick) return pick;
+    if (game.user.isGM) return mine.find(e => e.id === stage.focus && !actorOf(e)?.hasPlayerOwner) ?? null;
+    return mine.find(e => e.actorId === game.user.character?.id) ?? mine[0] ?? null;
+  },
+
+  // À chaque changement du théâtre.
+  onStage() {
+    const { mic } = readStage();
+    if (mic && !this.wasOn) this.ask();
+    if (!mic) {
+      for (const s of this.speakers.values()) clearTimeout(s.timer);
+      this.speakers.clear();
+      this.sent = { id: null, mouth: 0, at: 0 };
+      this.held = false;
+      this.apply();
+    }
+    this.wasOn = mic;
+    this.sync();
+  },
+
+  async ask() {
+    if (setting("mic") !== "ask" || this.asking) return;
+    if (!this.available()) return void ui.notifications.warn(t("Mic.InsecureShort", { key: talkKey() }));
+    this.asking = true;
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: t("Mic.AskTitle"), icon: "fa-solid fa-microphone" },
+      content: `<p>${t("Mic.Ask")}</p>`,
+      rejectClose: false
+    }).catch(() => null);
+    this.asking = false;
+    if (ok === true || ok === false) await this.enable(ok);
+  },
+
+  async enable(on) {
+    this.error = null;
+    await game.settings.set(ID, "mic", on ? "on" : "off");
+    this.sync();
+    Panel.refresh();
+  },
+
+  // Micro ouvert seulement si j'ai dit oui, et pendant le mode micro (ou pendant que je le règle).
+  sync() {
+    const wanted = setting("mic") === "on" && (readStage().mic || (!!Panel.el && Panel.view === "mic"));
+    if (!wanted) this.stop();
+    else if (!this.stream && !this.starting && !this.error) this.start();
+    const run = !!this.stream || this.held;
+    if (run && !this.timer) this.timer = setInterval(() => this.tick(), MIC_TICK);
+    if (!run && this.timer) {
+      clearInterval(this.timer);
+      this.timer = 0;
+      this.lastLoud = -Infinity;
+      this.publish(null, 0);
+    }
+  },
+
+  async start() {
+    const token = ++this.token;
+    this.starting = true;
+    let stream = null;
+    try {
+      if (!this.available()) throw Object.assign(new Error("insecure context"), { name: "Insecure" });
+      const deviceId = setting("micDevice");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? { deviceId: { ideal: deviceId } } : {}) }
+      });
+      if (token !== this.token) return stream.getTracks().forEach(track => track.stop());
+      this.ctx = new AudioContext();
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.buffer = new Float32Array(this.analyser.fftSize);
+      this.ctx.createMediaStreamSource(stream).connect(this.analyser);   // jamais relié aux haut-parleurs
+      this.stream = stream;
+      // Micro débranché.
+      stream.getAudioTracks()[0]?.addEventListener("ended", () => {
+        if (this.stream !== stream) return;
+        this.stop();
+        this.error = "Missing";
+        this.sync();
+        Panel.refresh();
+      });
+    } catch (err) {
+      stream?.getTracks().forEach(track => track.stop());
+      if (token !== this.token) return;
+      this.error = err.name === "Insecure" ? "Insecure" : err.name === "NotAllowedError" ? "Denied" : "Missing";
+      console.warn(`${ID} | micro`, err);
+      ui.notifications.warn(t(this.error === "Insecure" ? "Mic.InsecureShort" : `Mic.${this.error}`, { key: talkKey() }));
+    } finally {
+      if (token === this.token) {
+        this.starting = false;
+        this.sync();
+        Panel.refresh();
+      }
+    }
+  },
+
+  stop() {
+    this.token++;
+    this.starting = false;
+    this.stream?.getTracks().forEach(track => track.stop());
+    this.ctx?.close().catch(() => {});
+    this.stream = this.ctx = this.analyser = null;
+    this.db = -100;
+    this.streak = 0;
+  },
+
+  tick() {
+    const now = performance.now();
+    this.db = -100;
+    if (this.analyser && this.ctx.state === "running") {
+      this.analyser.getFloatTimeDomainData(this.buffer);
+      let sum = 0;
+      for (const v of this.buffer) sum += v * v;
+      this.db = 10 * Math.log10(sum / this.buffer.length + 1e-10);
+    }
+    const threshold = setting("micThreshold");
+    const loud = this.db > threshold;
+    this.streak = loud ? this.streak + 1 : 0;   // un claquement isolé (clavier) ne compte pas
+    let mouth = loud ? (this.db > threshold + MIC_LOUD ? 2 : 1) : 0;
+    if (this.held) mouth = [1, 2, 1, 0][Math.floor(now / 140) % 4];
+    if (this.held || this.streak >= 2) this.lastLoud = now;
+    const on = now - this.lastLoud < MIC_HOLD;
+    Panel.meter(this.db, on);
+    this.publish(on ? this.entry()?.id ?? null : null, mouth);
+  },
+
+  publish(id, mouth) {
+    if (!readStage().mic) id = null;
+    if (!id) mouth = 0;
+    const now = performance.now(), last = this.sent, since = now - last.at;
+    const changed = id !== last.id || (mouth !== last.mouth && since >= 120);
+    if (!changed && !(id && since >= VOICE_ALIVE)) return;
+    this.sent = { id, mouth, at: now };
+    const msg = { type: "voice", userId: game.user.id, id, mouth };
+    this.receive(msg);
+    game.socket.emit(SOCKET, msg);
+  },
+
+  receive({ userId, id, mouth }) {
+    clearTimeout(this.speakers.get(userId)?.timer);
+    const stage = readStage();
+    const entry = id && stage.mic && stage.entries.find(e => e.id === id);
+    if (entry && canEdit(game.users.get(userId), entry)) {
+      this.speakers.set(userId, {
+        id,
+        mouth: clamp(Number(mouth) || 0, 0, 2),
+        timer: setTimeout(() => this.receive({ userId, id: null }), VOICE_LOST)
+      });
+    } else this.speakers.delete(userId);
+    this.apply();
+  },
+
+  apply() {
+    for (const [id, el] of Stage.nodes) {
+      let on = false, mouth = 0;
+      for (const s of this.speakers.values()) if (s.id === id) { on = true; mouth = Math.max(mouth, s.mouth); }
+      el.classList.toggle("bt-talking", on);
+      // Une réplique du chat fait aussi bouger les lèvres.
+      const chat = !on && el.classList.contains("bt-speak");
+      el._btView.pose(on || chat, chat ? 1 : mouth);
+    }
+  },
+
+  // Touche « je parle » : relâchée dès qu'une touche remonte ou que la fenêtre perd le clavier.
+  hold(on) {
+    if (this.held === on || (on && !readStage().mic)) return;
+    this.held = on;
+    if (!on) this.lastLoud = -Infinity;
+    this.sync();
+  }
+};
+
+const talkKey = () => handKey("talk");
 
 /* ------------------------------------------------------------------ scène */
 
@@ -571,6 +995,17 @@ const Stage = {
     this.root.classList.toggle("bt-hidden", !!setting("hidden"));
     this.root.classList.toggle("bt-curtain", stage.curtain);
     this.root.classList.toggle("bt-gm", game.user.isGM);
+    const novel = stage.novel;
+    this.root.classList.toggle("bt-novel", novel);
+    // Mode micro : gris et saut choisis par le MJ.
+    const gray = clamp(Number(setting("micGray")) || 0, 0, 100) / 100;
+    const jump = clamp(Number(setting("micJump")) || 0, 0, 20);
+    this.root.classList.toggle("bt-mic", stage.mic);
+    this.root.classList.toggle("bt-bounce", !!setting("micBounce"));
+    this.root.style.setProperty("--bt-gray", gray);
+    this.root.style.setProperty("--bt-dim", 1 - gray * 0.4);
+    this.root.style.setProperty("--bt-jump", `${-jump}%`);
+    this.root.style.setProperty("--bt-stretch", 1 + jump / 100);
     // Qualité graphique « basse » dans Foundry : pas de flottement.
     this.root.classList.toggle("bt-calm", game.settings.get("core", "performanceMode") === CONST.CANVAS_PERFORMANCE_MODES.LOW);
     // Apparence choisie sur cet ordinateur : flottement, opacité, fondu des bords (0 = image entière, sans fondu).
@@ -605,10 +1040,10 @@ const Stage = {
     const seen = new Set();
     const positions = readPositions();
     const localSizes = readLocalSizes();
-    const W =window.innerWidth, H = window.innerHeight;
+    const W = window.innerWidth, H = window.innerHeight;
     this.layout = new Map();
-    list.forEach((entry, i) => {
-      seen.add(entry.id);
+    // Tailles d'abord : en mode light novel, la place de chacun dépend de la largeur de tous.
+    const sizes = list.map(entry => {
       // Mise en avant (×1,35) et taille réglée par le MJ ; pendant qu'il tire le curseur, sa valeur en aperçu chez lui.
       // Taille affichée : la mienne si je l'ai changée (joueur), sinon celle du MJ.
       const current = shownSize(entry, localSizes);
@@ -616,7 +1051,14 @@ const Stage = {
       const pct = this.preview?.id === entry.id ? this.preview.scale : current;
       const nat = naturalSize(entry.img);
       let w, h;
-      if (pct === ORIGINAL && nat) {
+      if (novel) {
+        // Hauteur commune, proportions de l'image. Agrandi, le portrait monte ; il s'arrête au bord de l'écran.
+        const ratio = nat ? nat.w / nat.h : 1 / 1.15;
+        h = pct === ORIGINAL && nat ? nat.h
+          : H * NOVEL_HEIGHT * setting("scale") * (stage.focus === entry.id ? 1.35 : 1) * (pct === ORIGINAL ? 100 : pct) / 100;
+        h = Math.min(h, H - 6, (area.x1 - area.x0) / ratio);
+        w = h * ratio;
+      } else if (pct === ORIGINAL && nat) {
         // Taille réelle de l'image (1 pixel d'image = 1 pixel d'écran), réduite seulement si elle dépasse l'écran.
         const k = Math.min(1, (W - 16) / nat.w, (H - 16) / nat.h);
         w = nat.w * k;
@@ -632,10 +1074,22 @@ const Stage = {
           h = nat.h * k;
         }
       }
+      return { w, h };
+    });
+    const row = novel ? novelRow(sizes.map(b => b.w), area) : null;
+    list.forEach((entry, i) => {
+      seen.add(entry.id);
+      const { w, h } = sizes[i];
       // Portrait en cours de glissé : on le laisse sous la souris. Portrait posé à la main : sa place, gardée à l'écran.
-      const saved = positions[posKey(entry)];
+      const saved = positions[placeKey(entry, novel)];
       let pos;
-      if (this.drag?.id === entry.id) pos = this.drag;
+      if (novel) {
+        // Toujours posé sur le bord bas de l'écran ; seule la place de gauche à droite change.
+        const x = this.drag?.id === entry.id ? this.drag.x
+          : saved ? clamp(saved.x * W, w / 2, Math.max(w / 2, W - w / 2)) - origin.left : row[i];
+        pos = { x, y: H - h / 2 - origin.top };
+      }
+      else if (this.drag?.id === entry.id) pos = this.drag;
       else if (saved) pos = {
         x: clamp(saved.x * W, w / 2, W - w / 2) - origin.left,
         y: clamp(saved.y * H, h / 2, H - h / 2) - origin.top
@@ -650,18 +1104,21 @@ const Stage = {
           y: clamp(p.y + origin.top, h / 2 + m, Math.max(h / 2 + m, H - h / 2 - m)) - origin.top
         };
       }
-      const box ={ x: pos.x, y: pos.y, w, h };
+      const box = { x: pos.x, y: pos.y, w, h };
       this.layout.set(entry.id, box);
       let el = this.nodes.get(entry.id);
       if (!el) {
         el = this.createNode(entry);
         // Entrée : part du centre de l'écran, comme un esprit qui rejoint la ronde.
-        this.place(el, { x: path.cx, y: path.cy, w: box.w, h: box.h });
+        // Mode light novel : il monte du bas de l'écran.
+        this.place(el, novel ? { ...box, y: box.y + box.h } : { x: path.cx, y: path.cy, w: box.w, h: box.h });
         void el.offsetWidth;
         el.classList.remove("bt-enter");
       }
       this.updateNode(el, entry, stage, hands.get(entry.id));
       el.classList.toggle("bt-moved", !!saved);
+      el.classList.toggle("bt-back-row", novel && h > H * NOVEL_HEIGHT * setting("scale") * 1.05);
+      if (novel) this.liftName(el, box, obstacles);
       this.place(el, box);
     });
 
@@ -672,6 +1129,7 @@ const Stage = {
       setTimeout(() => el.remove(), 450);
     }
     if (this.menuFor && !seen.has(this.menuFor)) this.closeMenu();
+    Voice.apply();
 
     if (hidden.length) {
       if (!this.overflow) {
@@ -679,7 +1137,9 @@ const Stage = {
         this.overflow.className = "bt-overflow";
         this.root.append(this.overflow);
       }
-      const pos = pointAt(path, mid + (-(n - 1) / 2 - 0.8) * step);
+      const pos = novel
+        ? { x: area.x0 + 30, y: Math.min(area.y1, ...obstacles.filter(o => o.left < area.x0 + 60).map(o => o.top)) - 32 }
+        : pointAt(path, mid + (-(n - 1) / 2 - 0.8) * step);
       this.overflow.style.left = `${pos.x}px`;
       this.overflow.style.top = `${pos.y}px`;
       this.overflow.textContent = `+${hidden.length}`;
@@ -689,7 +1149,17 @@ const Stage = {
       this.overflow = null;
     }
 
-    if (this.menuFor) this.positionMenu();
+    // Mode light novel : la rangée peut glisser pendant qu'on tire le curseur de taille, le menu ne doit pas la suivre.
+    if (this.menuFor && !(novel && this.preview)) this.positionMenu();
+  },
+
+  // Mode light novel : les portraits passent derrière la barre d'action et la liste des joueurs ; leur nom se place
+  // juste au-dessus de ce qui le cacherait.
+  liftName(el, box, obstacles) {
+    const half = Math.max(60, el.querySelector(".bt-name").offsetWidth / 2);
+    const bottom = box.y + box.h / 2;
+    const tops = obstacles.filter(o => o.left < box.x + half && o.right > box.x - half).map(o => o.top);
+    el.style.setProperty("--bt-lift", `${Math.max(4, bottom - Math.min(bottom, ...tops) + 4)}px`);
   },
 
   createNode(entry) {
@@ -723,8 +1193,9 @@ const Stage = {
       event.stopPropagation();
       this.closeMenu();
       const entry = readStage().entries.find(e => e.id === el.dataset.id);
-      if (entry && readPositions()[posKey(entry)]) savePosition(entry, null);
+      if (entry && readPositions()[placeKey(entry)]) savePosition(entry, null);
     });
+    el._btView = makeRigView(el.querySelector(".bt-bust"));
     this.root.append(el);
     this.nodes.set(entry.id, el);
     return el;
@@ -748,7 +1219,7 @@ const Stage = {
       }
       const o = this.root.getBoundingClientRect();
       const x = clamp(box.x + dx, box.w / 2 - o.left, window.innerWidth - box.w / 2 - o.left);
-      const y = clamp(box.y + dy, box.h / 2 - o.top, window.innerHeight - box.h / 2 - o.top);
+      const y = readStage().novel ? box.y : clamp(box.y + dy, box.h / 2 - o.top, window.innerHeight - box.h / 2 - o.top);
       this.drag = { id, x, y };
       const b = { ...box, x, y };
       this.layout.set(id, b);
@@ -784,6 +1255,7 @@ const Stage = {
       img.onload = () => { if (el.dataset.src === src) rememberSize(src, img); };
       img.src = src;
     }
+    el._btView.set(entry.rig);
     el.querySelector(".bt-label").textContent = entry.name;
     const tucked = this.tucked.has(entry.id);
     el.classList.toggle("bt-tucked", tucked);
@@ -872,6 +1344,8 @@ const Stage = {
       + (gm ? btn("rename", `<i class="fa-solid fa-signature"></i>`, t("Menu.Rename")) : "")
       + (entry.actorId ? btn("sheet", `<i class="fa-solid fa-id-card"></i>`, t("Menu.Sheet")) : "")
       + (gm ? btn("veil", `<i class="fa-solid fa-${entry.veiled ? "eye-slash" : "eye"}"></i>`, t(entry.veiled ? "Menu.Unveil" : "Menu.Veil"), !!entry.veiled) : "")
+      + btn("rig", `<i class="fa-solid fa-images"></i>`, t("Menu.Rig"))
+      + (stage.mic ? btn("voice", `<i class="fa-solid fa-microphone-lines"></i>`, t("Menu.Voice"), Voice.entry(stage)?.id === id) : "")
       + btn("remove", `<i class="fa-solid fa-xmark"></i>`, t("Remove"), false, `data-danger`)
       + `</div>` : "";
     this.menu.innerHTML = mainRows
@@ -935,6 +1409,14 @@ const Stage = {
       else if (act === "veil") { this.closeMenu(); request("veil", { id }); return; }
       else if (act === "rename") { this.closeMenu(); promptRename(entry); return; }
       else if (act === "sheet") { this.closeMenu(); actorOf(entry)?.sheet?.render(true); return; }
+      else if (act === "rig") { this.closeMenu(); editRig(entry); return; }
+      else if (act === "voice") {
+        // Second clic : retour au choix automatique.
+        const key = posKey(entry);
+        game.settings.set(ID, "voiceAs", setting("voiceAs") === key ? "" : key)
+          .then(() => b.classList.toggle("bt-on", Voice.entry()?.id === id));
+        return;
+      }
       else if (act === "remove") { this.closeMenu(); request("remove", { id }); return; }
       else if (act === "hand") { this.closeMenu(); toggleHand(id); return; }
       else if (act === "floor") { this.closeMenu(); giveFloor(here.userId); return; }
@@ -977,7 +1459,8 @@ const Stage = {
     if (!el) return;
     el.classList.add("bt-speak");
     clearTimeout(el._btSpeak);
-    el._btSpeak = setTimeout(() => el.classList.remove("bt-speak"), ms);
+    el._btSpeak = setTimeout(() => { el.classList.remove("bt-speak"); Voice.apply(); }, ms);
+    Voice.apply();
   },
 
   say(id, text, { emote = false } = {}) {
@@ -993,8 +1476,16 @@ const Stage = {
     el._btBubble = bubble;
     // La bulle se place du côté intérieur de l'écran, vers le centre de la ronde.
     const dx = this.path.cx - box.x, dy = this.path.cy - box.y, d = Math.hypot(dx, dy) || 1;
-    const bx = box.x + dx / d * box.w * 0.9, by = box.y + dy / d * box.h * 0.65;
+    let bx = box.x + dx / d * box.w * 0.9, by = box.y + dy / d * box.h * 0.65;
     const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+    if (readStage().novel) {
+      // Au-dessus de la tête ; sans la place (grand portrait), à côté, vers le milieu de l'écran.
+      const top = box.y - box.h / 2;
+      const above = top - bh - 8 >= 8;
+      const side = box.x < this.path.cx ? 1 : -1;
+      bx = above ? box.x : box.x + side * (box.w * 0.35 + bw / 2);
+      by = above ? top - 8 - bh / 2 : top + box.h * 0.12 + bh / 2;
+    }
     bubble.style.left = `${clamp(bx - bw / 2, 8, window.innerWidth - bw - 8)}px`;
     bubble.style.top = `${clamp(by - bh / 2, 8, window.innerHeight - bh - 8)}px`;
     setTimeout(() => {
@@ -1157,7 +1648,7 @@ const LIST_MAX = 50;
 const Panel = {
   el: null,
   button: null,
-  view: "main",   // « main », « actors » ou « hand » (main levée d'un joueur, depuis la liste des joueurs)
+  view: "main",   // « main », « actors », « mic » (mon micro) ou « hand » (main levée d'un joueur, depuis la liste des joueurs)
   userId: null,
   query: "",
   lazy: null,
@@ -1172,6 +1663,11 @@ const Panel = {
     this.el.id = "bt-panel";
     this.el.addEventListener("click", event => this.onClick(event));
     this.el.addEventListener("input", event => {
+      if (event.target.matches(".bt-threshold")) return void game.settings.set(ID, "micThreshold", Number(event.target.value));
+      if (event.target.matches(".bt-device")) {
+        game.settings.set(ID, "micDevice", event.target.value).then(() => { Voice.stop(); Voice.error = null; Voice.sync(); });
+        return;
+      }
       if (!event.target.matches(".bt-search")) return;
       this.query = event.target.value;
       this.drawList();
@@ -1186,6 +1682,45 @@ const Panel = {
     this.el?.remove();
     this.button?.setAttribute("aria-expanded", "false");
     this.el = this.button = this.lazy = null;
+    Voice.sync();   // micro ouvert seulement pour le réglage : on le coupe
+  },
+
+  // Vue « mon micro » : oui / non, micro à utiliser, sensibilité avec le niveau en direct.
+  micView() {
+    const on = setting("mic") === "on";
+    const stage = readStage();
+    const as = Voice.entry(stage);
+    const error = !Voice.available() ? "Insecure" : on ? Voice.error : null;
+    return `<div class="bt-head"><button type="button" class="bt-back" data-act="back" aria-label="${t("Panel.Back")}"><i class="fa-solid fa-chevron-left"></i></button>`
+      + `<span>${t("Panel.MyMic")}</span></div>`
+      + this.item("mic-toggle", "fa-microphone", t("Mic.Use"), { on })
+      + (error ? `<p class="bt-note bt-warn">${t(`Mic.${error}`, { origin: esc(location.origin) })}</p>` : "")
+      + (on && !error ? `<select class="bt-device" aria-label="${t("Mic.Device")}"><option value="">${t("Mic.DefaultDevice")}</option></select>`
+        + `<div class="bt-meter"><b></b></div>`
+        + `<input type="range" class="bt-threshold" min="${MIC_MIN}" max="${MIC_MAX}" step="1" value="${setting("micThreshold")}" aria-label="${t("Mic.Threshold")}">`
+        + `<p class="bt-note">${t("Mic.Threshold")}</p>` : "")
+      + `<p class="bt-note">${as ? t("Mic.As", { name: esc(describe(as)?.name) }) : t(game.user.isGM ? "Mic.AsNobodyGM" : "Mic.AsNobody")}</p>`
+      + (talkKey() ? `<p class="bt-note">${t("Mic.Key", { key: talkKey() })}</p>` : "")
+      + `<p class="bt-note">${t("Mic.Privacy")}</p>`;
+  },
+
+  // Les noms des micros ne sont donnés par le navigateur qu'une fois l'accès accordé.
+  async fillDevices() {
+    const select = this.el?.querySelector(".bt-device");
+    if (!select) return;
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    const current = setting("micDevice");
+    for (const d of devices) {
+      if (d.kind !== "audioinput" || !d.deviceId || d.deviceId === "default" || d.deviceId === "communications") continue;
+      select.add(new Option(d.label || d.deviceId.slice(0, 8), d.deviceId, false, d.deviceId === current));
+    }
+  },
+
+  meter(db, on) {
+    const bar = this.el?.querySelector(".bt-meter b");
+    if (!bar) return;
+    bar.style.width = `${clamp((db - MIC_MIN) / (MIC_MAX - MIC_MIN), 0, 1) * 100}%`;
+    bar.classList.toggle("bt-on", on);
   },
 
   // Le théâtre a changé (ou le masquage) : on redessine, sans perdre la recherche en cours.
@@ -1231,6 +1766,8 @@ const Panel = {
       html = `<div class="bt-head"><i class="fa-solid fa-hand"></i><span>${esc(user?.name ?? "?")}</span></div>`
         + this.item("floor", "fa-microphone", t("Hand.GiveFloor"), { user: this.userId })
         + this.item("lower", "fa-hand-back-fist", t("Hand.Lower"), { user: this.userId });
+    } else if (this.view === "mic") {
+      html = this.micView();
     } else if (this.view === "actors") {
       const search = game.user.isGM || stageableActors().length > 8;
       html = `<div class="bt-head"><button type="button" class="bt-back" data-act="back" aria-label="${t("Panel.Back")}"><i class="fa-solid fa-chevron-left"></i></button>`
@@ -1241,6 +1778,9 @@ const Panel = {
       html = this.handItems(stage)
         + this.item("image", "fa-image", t("Panel.AddImage"))
         + this.item("actors", "fa-user-plus", t("Panel.AddCharacter"), { more: true })
+        + this.item("novel", "fa-people-line", t("Panel.Novel"), { on: stage.novel })
+        + this.item("mic-mode", "fa-microphone-lines", t("Panel.Mic"), { on: stage.mic })
+        + this.item("mic", "fa-microphone", t("Panel.MyMic"), { more: true })
         + this.item("curtain", "fa-person-booth", t("Panel.Curtain"), { on: stage.curtain })
         + this.item("hide", "fa-eye-slash", t("Panel.Hide"), { on: hidden })
         + this.item("clear", "fa-trash", t("Panel.Clear"), { danger: true, disabled: !stage.entries.length });
@@ -1251,13 +1791,15 @@ const Panel = {
       if (mine.length === 1 && !staged.length) html += this.item("add", "fa-user-plus", t("Panel.AddName", { name: esc(mine[0].name) }));
       if (mine.length > 1) html += this.item("actors", "fa-user-plus",
         t(staged.length < mine.length ? "Panel.AddMyCharacter" : "Panel.MyCharacters"), { more: true });
+      html += this.item("mic", "fa-microphone", t("Panel.MyMic"), { more: true });
       html += this.item("hide", "fa-eye-slash", t("Panel.Hide"), { on: hidden });
       if (staged.length) html += this.item("remove-mine", "fa-user-minus",
         staged.length > 1 ? t("Panel.RemoveMine", { count: staged.length }) : t("Panel.RemoveName", { name: esc(staged[0].name) }), { danger: true });
     }
     this.el.innerHTML = html;
-    this.el.classList.toggle("bt-wide", this.view === "actors");
+    this.el.classList.toggle("bt-wide", this.view === "actors" || this.view === "mic");
     if (this.view === "actors") this.drawList();
+    if (this.view === "mic") this.fillDevices();
     this.position();
     this.el.querySelector(".bt-search")?.focus();
   },
@@ -1309,14 +1851,18 @@ const Panel = {
     const b = event.target.closest("button[data-act]");
     if (!b || b.disabled) return;
     const act = b.dataset.act;
-    if (act === "actors" || act === "back") {
-      this.view = act === "actors" ? "actors" : "main";
+    if (act === "actors" || act === "mic" || act === "back") {
+      this.view = act === "back" ? "main" : act;
       this.query = "";
-      return this.draw();
+      this.draw();
+      return Voice.sync();
     }
+    if (act === "mic-toggle") return Voice.enable(setting("mic") !== "on");
+    if (act === "mic-mode") return request("mic");
     if (act === "actor") return toggleActor(game.actors.get(b.dataset.actor));
     if (act === "hide") return game.settings.set(ID, "hidden", !setting("hidden"));
     if (act === "curtain") return request("curtain");
+    if (act === "novel") return request("novel");
     const mine = stageableActors();
     this.close();
     if (act === "floor") return giveFloor(b.dataset.user);
@@ -1370,7 +1916,7 @@ Hooks.once("init", () => {
   const reg = (key, data) => game.settings.register(ID, key, { config: false, ...data });
   reg("stage", {
     scope: "world", type: Object, default: { entries: [], focus: null, curtain: false, hands: [] },
-    onChange: () => { Stage.render(); injectControls(); onHandsChanged(); }
+    onChange: () => { Stage.render(); Voice.onStage(); injectControls(); onHandsChanged(); }
   });
   reg("max", {
     scope: "world", config: true, type: Number, default: 12,
@@ -1417,6 +1963,31 @@ Hooks.once("init", () => {
     hint: "BTHEATER.Settings.Vignette.Hint",
     onChange: () => Stage.render()
   });
+  // Mode micro (custom) : effets communs à toute la table, micro propre à chaque ordinateur (menu « Mon micro »).
+  reg("micGray", {
+    scope: "world", config: true, type: Number, default: 85,
+    range: { min: 0, max: 100, step: 5 },
+    name: "BTHEATER.Settings.MicGray.Name",
+    hint: "BTHEATER.Settings.MicGray.Hint",
+    onChange: () => Stage.render()
+  });
+  reg("micJump", {
+    scope: "world", config: true, type: Number, default: 5,
+    range: { min: 0, max: 20, step: 1 },
+    name: "BTHEATER.Settings.MicJump.Name",
+    hint: "BTHEATER.Settings.MicJump.Hint",
+    onChange: () => Stage.render()
+  });
+  reg("micBounce", {
+    scope: "world", config: true, type: Boolean, default: false,
+    name: "BTHEATER.Settings.MicBounce.Name",
+    hint: "BTHEATER.Settings.MicBounce.Hint",
+    onChange: () => Stage.render()
+  });
+  reg("mic", { scope: "client", type: String, default: "ask" });   // « ask », « on » ou « off »
+  reg("micDevice", { scope: "client", type: String, default: "" });
+  reg("micThreshold", { scope: "client", type: Number, default: -48 });   // dB
+  reg("voiceAs", { scope: "client", type: String, default: "" });   // portrait que je fais parler (posKey)
   reg("handSound", {
     scope: "client", config: true, type: Boolean, default: true,
     name: "BTHEATER.Settings.HandSound.Name",
@@ -1444,6 +2015,16 @@ Hooks.once("init", () => {
     editable: [{ key: "KeyH", modifiers: ["Alt"] }],
     onDown: () => { game.settings.set(ID, "hidden", !setting("hidden")); return true; }
   });
+  game.keybindings.register(ID, "talk", {
+    name: "BTHEATER.Keys.Talk.Name",
+    hint: "BTHEATER.Keys.Talk.Hint",
+    editable: [{ key: "KeyK", modifiers: ["Alt"] }],
+    onDown: () => {
+      if (!readStage().mic) return false;
+      Voice.hold(true);
+      return true;
+    }
+  });
   game.keybindings.register(ID, "hand", {
     name: "BTHEATER.Keys.Hand.Name",
     hint: "BTHEATER.Keys.Hand.Hint",
@@ -1465,6 +2046,13 @@ Hooks.once("ready", () => {
   knownHands = new Set(readStage().hands.map(h => h.userId));
   decoratePlayers();
   game.socket.on(SOCKET, onSocket);
+  Voice.onStage();
+  window.addEventListener("keyup", () => Voice.hold(false), true);
+  window.addEventListener("blur", () => Voice.hold(false));
+  // Le navigateur garde l'écoute en pause jusqu'au premier geste sur la page.
+  for (const type of ["pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { if (Voice.ctx?.state === "suspended") Voice.ctx.resume(); }, true);
+  }
 
   window.addEventListener("resize", () => {
     Stage.render();
@@ -1517,6 +2105,7 @@ Hooks.on("renderPlayers", () => decoratePlayers());
 Hooks.on("renderPlayerList", () => decoratePlayers());   // v12
 // Un joueur qui part baisse sa main.
 Hooks.on("userConnected", (user, active) => {
+  if (!active) Voice.receive({ userId: user.id, id: null });
   if (!active && isLeadGM() && handOf(user.id)) run("lowerHand", { userId: user.id }, game.user);
 });
 

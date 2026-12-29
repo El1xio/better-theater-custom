@@ -46,7 +46,9 @@
       "Peek": "Cacher ce portrait chez moi",
       "Unpeek": "Réafficher ce portrait",
       "Veil": "Cacher chez tout le monde",
-      "Unveil": "Réafficher chez tout le monde"
+      "Unveil": "Réafficher chez tout le monde",
+      "Rig": "Images et rig",
+      "Voice": "Parler avec ce portrait (mode micro)"
     },
     "Add": "Ajouter au théâtre",
     "Remove": "Retirer du théâtre",
@@ -65,12 +67,15 @@
       "RemoveMine": "Retirer mes personnages ({count})",
       "Search": "Rechercher…",
       "AddImage": "Ajouter une image",
+      "Novel": "Mode light novel",
       "Curtain": "Masquer chez tout le monde",
       "Hide": "Masquer chez moi",
       "Clear": "Vider le théâtre",
       "NoCharacter": "Aucun personnage.",
       "More": "{count} autres : précisez la recherche.",
-      "Show": "Afficher chez moi (Alt+H)"
+      "Show": "Afficher chez moi (Alt+H)",
+      "Mic": "Mode micro",
+      "MyMic": "Mon micro"
     },
     "Clear": {
       "Title": "Vider le théâtre",
@@ -111,6 +116,18 @@
       "HandSound": {
         "Name": "Son des mains levées",
         "Hint": "Pour le MJ : un petit son quand un joueur lève la main (Alt+L ou menu de son portrait)."
+      },
+      "MicGray": {
+        "Name": "Mode micro : gris au silence (%)",
+        "Hint": "0 = couleurs normales, 100 = tout gris et sombre. Pour toute la table."
+      },
+      "MicJump": {
+        "Name": "Mode micro : hauteur du saut (%)",
+        "Hint": "Part de la hauteur du portrait. 0 = pas de saut. Pour toute la table."
+      },
+      "MicBounce": {
+        "Name": "Mode micro : sauter en continu",
+        "Hint": "Coché : le portrait sautille tant que le joueur parle. Décoché : un seul saut au début de chaque prise de parole."
       }
     },
     "Keys": {
@@ -121,6 +138,57 @@
       "Hand": {
         "Name": "Lever / baisser la main",
         "Hint": "Joueurs : demander la parole au MJ. La main s'affiche sur le portrait et dans la liste des joueurs."
+      },
+      "Talk": {
+        "Name": "Je parle (à maintenir)",
+        "Hint": "Mode micro : anime votre portrait tant que la touche est enfoncée, sans utiliser le micro."
+      }
+    },
+    "Mic": {
+      "AskTitle": "Mode micro",
+      "Ask": "Le MJ a activé le mode micro : votre portrait s'anime quand vous parlez. Utiliser votre micro ? Le son reste sur votre ordinateur, seul « parle / ne parle pas » est envoyé.",
+      "Use": "Utiliser mon micro",
+      "Device": "Micro",
+      "DefaultDevice": "Micro par défaut",
+      "Threshold": "Sensibilité : placez le curseur juste au-dessus du niveau atteint quand vous vous taisez.",
+      "As": "Je fais parler : {name}",
+      "AsNobody": "Aucun de vos personnages n'est dans le théâtre.",
+      "AsNobodyGM": "Je ne fais parler personne : mettez un portrait en avant, ou cliquez sur le micro dans son menu.",
+      "Key": "Sans micro : maintenir {key} pendant que vous parlez.",
+      "Privacy": "Le son reste sur cet ordinateur. Couper votre micro dans Discord ne le coupe pas ici.",
+      "Insecure": "Le navigateur refuse le micro sur une adresse en http. Dans Chrome ou Edge : ouvrir chrome://flags/#unsafely-treat-insecure-origin-as-secure, y écrire {origin}, choisir « Enabled », puis relancer le navigateur.",
+      "InsecureShort": "Better Theater : le navigateur refuse le micro sur cette adresse (http). Solution dans 🎭 > Mon micro, ou maintenir {key} en parlant.",
+      "Denied": "Better Theater : accès au micro refusé. Autorisez-le dans le navigateur (icône à gauche de l'adresse), puis réactivez-le.",
+      "Missing": "Better Theater : micro introuvable ou déjà pris par un autre programme."
+    },
+    "Rig": {
+      "Title": "Images et rig : {name}",
+      "Save": "Enregistrer",
+      "Cancel": "Annuler",
+      "Browse": "Choisir une image",
+      "Default": "Vide = image habituelle",
+      "Empty": "Facultatif",
+      "Mode": {
+        "images": "Images entières",
+        "layers": "Rig en calques"
+      },
+      "Hint": {
+        "images": "Une image complète par pose, une seule visible à la fois. Deux suffisent : au repos et parle.",
+        "layers": "Des calques transparents, tous de la même taille, empilés dans cet ordre. La bouche suit la voix et les yeux clignent seuls."
+      },
+      "Slot": {
+        "idle": "Au repos",
+        "talk": "Parle",
+        "loud": "Parle fort",
+        "blink": "Yeux fermés",
+        "talkBlink": "Parle, yeux fermés",
+        "body": "Corps",
+        "eyes": "Yeux ouverts",
+        "eyesClosed": "Yeux fermés",
+        "mouth": "Bouche fermée",
+        "mouthHalf": "Bouche entrouverte",
+        "mouthOpen": "Bouche ouverte",
+        "front": "Premier plan"
       }
     }
   }

@@ -28,6 +28,32 @@ https://github.com/El1xio/better-theater-custom/releases/latest/download/module.
 - **Appearance settings** (per player): floating on/off, portrait opacity, and edge fade amount (0 = whole image, no
   fade).
 
+- **Light novel mode**, **mic mode** and **multiple images or a layered rig** per character: see below.
+
+## Mic mode
+
+The GM turns on **Mic mode** in the 🎭 menu. Every portrait turns gray; when a player speaks, their portrait hops and
+gets its colors back, then turns gray again when they stop.
+
+- Each player is asked once whether to use their microphone. **🎭 > My microphone** has the on/off switch, the device
+  and the sensitivity, with a live level meter.
+- The sound never leaves the computer: only "speaking / not speaking" and the mouth opening are sent.
+- A player animates their own character. To pick another portrait (or, for the GM, an NPC), click the microphone in its
+  menu. By default the GM speaks as the spotlighted portrait.
+- **Browsers only allow the microphone over HTTPS or on localhost.** For players joining on an `http://` address, "My
+  microphone" explains the Chrome/Edge workaround. Otherwise, hold **Alt+K** while speaking.
+- Muting yourself in Discord does not mute the detection.
+
+## Multiple images and rig
+
+Click a portrait, then the **images** button:
+
+- **Whole images**: idle, speaking, speaking loudly, eyes closed, speaking with eyes closed. Two are enough.
+- **Layered rig**: body, eyes open/closed, mouth closed/half open/open, foreground. Transparent images, all the same
+  size. The mouth follows the voice and the eyes blink on their own.
+
+A character's images are saved on its sheet; those of a GM image are lost when it is removed from the theater.
+
 ## Putting someone on stage
 
 - The **🎭 button** next to the chat opens the theater menu.
@@ -56,6 +82,9 @@ Inserts or in the original Better Theater are picked up automatically.
 - Click any portrait to **hide it for everyone** (you still see it, faded), **spotlight** it, **rename** it, set its size for everyone, set an emotion, mirror it, open the
   sheet or remove it.
 - **Hide for everyone**: lowers the curtain. Players no longer see the theater; you still see it, faded.
+- **Light novel mode**: lines all the portraits up along the bottom of the screen, for everyone, instead of the oval.
+  Enlarged portraits grow upwards and stay docked. Dragging only moves them left or right (on your own screen);
+  double-click to send one back to the line.
 - **Clear the theater**: removes every portrait at once (asks for confirmation first).
 
 ## Speech bubbles
@@ -80,6 +109,9 @@ portrait. No bubble for dice rolls, private messages, or `/ooc` lines.
 | Floating portraits | Each player | Turn the gentle swaying on or off. |
 | Portrait opacity (%) | Each player | 10 to 100. |
 | Edge fade (%) | Each player | 0 = whole image, higher = wider, softer oval fade. |
+| Mic mode: gray when silent (%) | GM, whole table | 0 = normal colors, 100 = fully gray. |
+| Mic mode: hop height (%) | GM, whole table | 0 = no hop. |
+| Mic mode: keep hopping | GM, whole table | Hop as long as the player speaks, or once each time they start. |
 | Raised hand sound | GM | The little sound when a player raises their hand. |
 
 ## Good to know
@@ -97,6 +129,12 @@ Foundry VTT v12, v13 and v14. Works with any game system; no other module needed
 MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same license.
 
 ## Changelog
+
+### 1.4.1-custom.6
+
+- New **light novel mode** (GM): portraits lined up along the bottom of the screen; enlarged ones grow upwards.
+- New **mic mode** (GM): portraits are gray, and hop back to full color while their player speaks.
+- **Multiple images** per portrait (idle, speaking, blinking...) or a full **layered rig** with eyes and mouth.
 
 ### 1.4.1-custom.5
 

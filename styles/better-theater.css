@@ -231,6 +231,74 @@
   transition: left .7s, top .7s;
 }
 
+/* ----- mode light novel (custom) ----- */
+/* Portraits posés sur le bord bas, juste derrière l'interface de Foundry : barre d'action et liste des joueurs restent
+   cliquables. Pas de flottement (il décollerait les portraits du bord). */
+#bt-stage.bt-novel { z-index: calc(var(--z-index-app, 30) - 1); }
+#bt-stage.bt-novel .bt-float { animation: none; transform-origin: 50% 100%; }
+#bt-stage.bt-novel .bt-pt.bt-speak .bt-float { animation: bt-talk .32s ease-in-out infinite alternate; }
+#bt-stage.bt-novel .bt-bust { transform-origin: 50% 100%; }
+/* Fondu sur les côtés seulement : la tête et le bas restent entiers. */
+#bt-stage.bt-novel:not(.bt-novignette) .bt-bust img {
+  --bt-side: calc((100% - var(--bt-solid, 62%)) / 4);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bt-side), #000 calc(100% - var(--bt-side)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--bt-side), #000 calc(100% - var(--bt-side)), transparent);
+}
+/* Les portraits agrandis passent derrière les autres quand la rangée est serrée. */
+#bt-stage.bt-novel .bt-pt:not(.bt-back-row, .bt-focus, .bt-drag) { z-index: 1; }
+#bt-stage.bt-novel .bt-name { bottom: var(--bt-lift, 4px); }
+#bt-stage.bt-novel .bt-emote,
+#bt-stage.bt-novel .bt-hand { width: clamp(34px, 5vh, 56px); }
+#bt-stage.bt-novel .bt-emote { right: 4%; }
+#bt-stage.bt-novel .bt-hand { left: 4%; }
+#bt-stage.bt-novel .bt-overflow { z-index: 3; }
+
+/* ----- mode micro et images multiples (custom) ----- */
+#bt-stage .bt-bust img { transition: transform .35s, filter .2s; }
+#bt-stage .bt-bust .bt-layer { position: absolute; inset: 0; }
+#bt-stage .bt-bust img.bt-off { visibility: hidden; }
+/* Gris au silence ; celui qui parle (voix, ou réplique du chat) reprend ses couleurs. */
+#bt-stage.bt-mic .bt-pt:not(.bt-talking, .bt-speak) .bt-bust img {
+  filter: grayscale(var(--bt-gray, .85)) brightness(var(--bt-dim, .66));
+}
+#bt-stage .bt-pt.bt-talking .bt-bust {
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, .6)) drop-shadow(0 0 3px rgba(0, 0, 0, .6));
+  animation: bt-hop .36s ease-out;
+}
+#bt-stage.bt-bounce .bt-pt.bt-talking .bt-bust { animation: bt-hop .5s ease-in-out infinite; }
+/* Mode light novel : les pieds restent au bord de l'écran, c'est le corps qui s'étire vers le haut. */
+#bt-stage.bt-novel .bt-pt.bt-talking .bt-bust { animation-name: bt-hop-docked; }
+@keyframes bt-hop {
+  0%, 100% { translate: 0 0; }
+  40% { translate: 0 var(--bt-jump, -5%); }
+}
+@keyframes bt-hop-docked {
+  0%, 100% { scale: 1 1; }
+  40% { scale: 1 var(--bt-stretch, 1.05); }
+}
+
+/* Menu « Mon micro » */
+#bt-panel .bt-meter { height: 8px; margin: 6px 4px 0; border-radius: 4px; background: var(--bt-navy-2); border: 1px solid var(--bt-rule); overflow: hidden; }
+#bt-panel .bt-meter b { display: block; width: 0; height: 100%; background: var(--bt-rule); transition: width .06s linear; }
+#bt-panel .bt-meter b.bt-on { background: var(--bt-gold); }
+#bt-panel .bt-threshold { width: calc(100% - 8px); margin: 2px 4px; }
+#bt-panel .bt-device { width: calc(100% - 8px); margin: 4px 4px 0; background: var(--bt-navy-2); color: var(--bt-ink); border: 1px solid var(--bt-rule); }
+#bt-panel .bt-device option { background: var(--bt-navy-2); color: var(--bt-ink); }
+#bt-panel .bt-warn { color: #ffb38a; user-select: text; }
+
+/* Fenêtre « Images et rig » */
+.bt-rig { display: flex; gap: 14px; }
+.bt-rig .bt-rig-side { flex: 0 0 180px; }
+.bt-rig .bt-rig-view { position: relative; height: 260px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 6px; background: rgba(128, 128, 128, .15); overflow: hidden; }
+.bt-rig .bt-rig-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; }
+.bt-rig .bt-rig-view img.bt-off { visibility: hidden; }
+.bt-rig .bt-rig-main { flex: 1; min-width: 0; }
+.bt-rig .bt-rig-modes { display: flex; gap: 6px; }
+.bt-rig .bt-rig-modes button { flex: 1; opacity: .6; }
+.bt-rig .bt-rig-modes button.active { opacity: 1; outline: 2px solid #e2bb68; }
+.bt-rig .bt-rig-slots { display: grid; grid-template-columns: max-content 1fr 34px; gap: 5px 8px; align-items: center; }
+.bt-rig .bt-rig-slots button { width: 34px; margin: 0; padding: 0; }
+
 /* ----- bulle de réplique ----- */
 #bt-stage .bt-bubble {
   position: absolute;
