@@ -130,6 +130,10 @@ MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same li
 
 ## Changelog
 
+### 1.4.1-custom.7
+
+- **Video portraits**: MP4, WebM, M4V and OGV files can be used wherever an image can. They play muted, in a loop.
+
 ### 1.4.1-custom.6
 
 - New **light novel mode** (GM): portraits lined up along the bottom of the screen; enlarged ones grow upwards.

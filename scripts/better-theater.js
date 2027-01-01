@@ -356,7 +356,7 @@ const toggleActor = actor => request(isStaged(actor) ? "removeActor" : "addActor
 
 function openPicker(callback, current = "") {
   const FP = foundry.applications.apps?.FilePicker?.implementation ?? FilePicker;   // v12 : FilePicker global (Application V1)
-  const picker = new FP({ type: "image", current, callback });
+  const picker = new FP({ type: "imagevideo", current, callback });
   if (isV12()) picker.render(true);
   else picker.render({ force: true });
 }
@@ -379,6 +379,26 @@ async function promptRename(entry) {
   if (value !== null && value !== undefined) request("rename", { id: entry.id, name: value });
 }
 
+/* ------------------------------------------------------- images et vidéos */
+
+const isVideo = src => /\.(mp4|m4v|webm|ogv)([?#]|$)/i.test(src);
+
+// Affiche src à la place de el : <img>, ou <video> muette en boucle. Renvoie l'élément en place (remplacé si le type change).
+function setMedia(el, src) {
+  const tag = isVideo(src) ? "video" : "img";
+  if (el.localName !== tag) {
+    const next = document.createElement(tag);
+    next.className = el.className;
+    next.draggable = false;
+    if (tag === "video") next.muted = next.loop = next.autoplay = next.playsInline = true;   // muette : sinon le navigateur bloque la lecture
+    else next.alt = "";
+    el.replaceWith(next);
+    el = next;
+  }
+  el.src = src;
+  return el;
+}
+
 /* -------------------------------------------------------------- miniatures */
 
 // Les images des fiches font parfois 4000 px : affichées telles quelles, le navigateur garderait toute l'image en
@@ -393,7 +413,7 @@ function thumbnail(src) {
 }
 
 function makeThumbnail(src) {
-  if (/\.svg(\?|$)/i.test(src) || src.startsWith("data:image/svg")) return Promise.resolve(src);
+  if (isVideo(src) || /\.svg(\?|$)/i.test(src) || src.startsWith("data:image/svg")) return Promise.resolve(src);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
@@ -421,7 +441,7 @@ const natural = new Map();   // src → { w, h }
 const naturalSize = src => natural.get(src) ?? null;
 
 function rememberSize(src, img) {
-  const w = img.naturalWidth, h = img.naturalHeight;
+  const w = img.videoWidth || img.naturalWidth, h = img.videoHeight || img.naturalHeight;
   if (!w || !h) return;
   const known = natural.get(src);
   if (known?.w === w && known?.h === h) return;
@@ -614,12 +634,11 @@ function rigVisible(rig, { on, mouth, blink }) {
 
 // Vue d'un personnage dans une boîte qui contient déjà l'image principale : ajoute les autres images et les commute.
 function makeRigView(box) {
-  const main = box.querySelector("img");
   const state = { on: false, mouth: 0, blink: false };
   let rig = null, key = "", timer = 0;
   const show = () => {
     const visible = rig ? rigVisible(rig, state) : null;
-    main.classList.toggle("bt-off", !!visible && !visible.has(POSES[rig.mode][0]));
+    box.querySelector("img, video").classList.toggle("bt-off", !!visible && !visible.has(POSES[rig.mode][0]));
     for (const img of box.querySelectorAll(".bt-layer")) img.classList.toggle("bt-off", !visible?.has(img.dataset.slot));
   };
   // Clignement au hasard, toutes les 2,5 à 6 secondes.
@@ -648,9 +667,8 @@ function makeRigView(box) {
           img.alt = "";
           img.draggable = false;
           img.className = "bt-layer bt-off";
-          img.dataset.slot = slot;
-          img.src = slots[slot];
           box.append(img);
+          setMedia(img, slots[slot]).dataset.slot = slot;
         }
         if (slots.blink || slots.talkBlink || slots.eyesClosed) blinkLater();
       }
@@ -691,10 +709,9 @@ async function editRig(entry) {
     + ["images", "layers"].map(m => `<button type="button" data-mode="${m}">${t(`Rig.Mode.${m}`)}</button>`).join("")
     + `</div><p class="hint"></p><div class="bt-rig-slots"></div></div>`;
   const box = root.querySelector(".bt-rig-view");
-  const main = box.querySelector("img");
   const view = makeRigView(box);
   const preview = () => {
-    main.src = rigMain(rig) || plain;
+    setMedia(box.querySelector("img, video"), rigMain(rig) || plain);
     view.set(structuredClone(rig));
   };
   const draw = () => {
@@ -1247,13 +1264,12 @@ const Stage = {
   },
 
   updateNode(el, entry, stage, hand) {
-    const img = el.querySelector("img");
     if (el.dataset.src !== entry.img) {
       el.dataset.src = entry.img;
       // Image d'origine, sans miniature : ni recadrée ni recompressée. Sa taille réelle sert au cadre.
       const src = entry.img;
-      img.onload = () => { if (el.dataset.src === src) rememberSize(src, img); };
-      img.src = src;
+      const img = setMedia(el.querySelector(".bt-bust").querySelector("img, video"), src);
+      img.onload = img.onloadedmetadata = () => { if (el.dataset.src === src) rememberSize(src, img); };
     }
     el._btView.set(entry.rig);
     el.querySelector(".bt-label").textContent = entry.name;
@@ -1826,7 +1842,7 @@ const Panel = {
         if (!isIntersecting) continue;
         this.lazy.unobserve(target);
         const img = target.querySelector("img");
-        thumbnail(describe({ actorId: target.dataset.actor })?.img ?? FALLBACK_IMG).then(src => { img.src = src; });
+        thumbnail(describe({ actorId: target.dataset.actor })?.img ?? FALLBACK_IMG).then(src => setMedia(img, src));
       }
     }, { root: list });
     list.querySelectorAll(".bt-actor").forEach(row => this.lazy.observe(row));

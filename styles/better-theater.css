@@ -70,7 +70,7 @@
   transition: filter .35s, transform .35s;
   transform-origin: 50% 85%;
 }
-#bt-stage .bt-bust img {
+#bt-stage .bt-bust :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: contain;   /* custom : image entière, jamais recadrée (le cadre prend ses proportions) */
@@ -81,10 +81,10 @@
   transition: transform .35s;
 }
 /* Réglages d'apparence (custom) : pas de fondu des bords, pas de flottement (le sursaut quand il parle reste). */
-#bt-stage.bt-novignette .bt-bust img { -webkit-mask-image: none; mask-image: none; }
+#bt-stage.bt-novignette .bt-bust :is(img, video) { -webkit-mask-image: none; mask-image: none; }
 #bt-stage.bt-still .bt-float { animation: none; }
 #bt-stage.bt-still .bt-pt.bt-speak .bt-float { animation: bt-talk .32s ease-in-out infinite alternate; }
-#bt-stage .bt-pt.bt-mirror .bt-bust img { transform: scaleX(-1); }
+#bt-stage .bt-pt.bt-mirror .bt-bust :is(img, video) { transform: scaleX(-1); }
 #bt-stage .bt-pt.bt-can:hover .bt-bust {
   filter: drop-shadow(0 0 18px var(--bt-gold)) drop-shadow(0 0 3px rgba(0, 0, 0, .6));
 }
@@ -239,7 +239,7 @@
 #bt-stage.bt-novel .bt-pt.bt-speak .bt-float { animation: bt-talk .32s ease-in-out infinite alternate; }
 #bt-stage.bt-novel .bt-bust { transform-origin: 50% 100%; }
 /* Fondu sur les côtés seulement : la tête et le bas restent entiers. */
-#bt-stage.bt-novel:not(.bt-novignette) .bt-bust img {
+#bt-stage.bt-novel:not(.bt-novignette) .bt-bust :is(img, video) {
   --bt-side: calc((100% - var(--bt-solid, 62%)) / 4);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bt-side), #000 calc(100% - var(--bt-side)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--bt-side), #000 calc(100% - var(--bt-side)), transparent);
@@ -254,11 +254,11 @@
 #bt-stage.bt-novel .bt-overflow { z-index: 3; }
 
 /* ----- mode micro et images multiples (custom) ----- */
-#bt-stage .bt-bust img { transition: transform .35s, filter .2s; }
+#bt-stage .bt-bust :is(img, video) { transition: transform .35s, filter .2s; }
 #bt-stage .bt-bust .bt-layer { position: absolute; inset: 0; }
-#bt-stage .bt-bust img.bt-off { visibility: hidden; }
+#bt-stage .bt-bust :is(img, video).bt-off { visibility: hidden; }
 /* Gris au silence ; celui qui parle (voix, ou réplique du chat) reprend ses couleurs. */
-#bt-stage.bt-mic .bt-pt:not(.bt-talking, .bt-speak) .bt-bust img {
+#bt-stage.bt-mic .bt-pt:not(.bt-talking, .bt-speak) .bt-bust :is(img, video) {
   filter: grayscale(var(--bt-gray, .85)) brightness(var(--bt-dim, .66));
 }
 #bt-stage .bt-pt.bt-talking .bt-bust {
@@ -290,8 +290,8 @@
 .bt-rig { display: flex; gap: 14px; }
 .bt-rig .bt-rig-side { flex: 0 0 180px; }
 .bt-rig .bt-rig-view { position: relative; height: 260px; border: 1px solid rgba(128, 128, 128, .5); border-radius: 6px; background: rgba(128, 128, 128, .15); overflow: hidden; }
-.bt-rig .bt-rig-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; }
-.bt-rig .bt-rig-view img.bt-off { visibility: hidden; }
+.bt-rig .bt-rig-view :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; }
+.bt-rig .bt-rig-view :is(img, video).bt-off { visibility: hidden; }
 .bt-rig .bt-rig-main { flex: 1; min-width: 0; }
 .bt-rig .bt-rig-modes { display: flex; gap: 6px; }
 .bt-rig .bt-rig-modes button { flex: 1; opacity: .6; }
@@ -521,7 +521,7 @@
 #bt-panel .bt-search:focus { border-color: var(--bt-gold); outline: none; box-shadow: none; }
 #bt-panel .bt-list { display: grid; gap: 2px; max-height: min(340px, 55vh); overflow-y: auto; scrollbar-width: thin; }
 #bt-panel .bt-actor { padding: 3px 8px 3px 4px; }
-#bt-panel .bt-actor img {
+#bt-panel .bt-actor :is(img, video) {
   flex: none;
   width: 30px;
   height: 30px;
@@ -531,7 +531,7 @@
   object-position: 50% 20%;
   background: var(--bt-navy-2);
 }
-#bt-panel .bt-actor.bt-on img { border-color: var(--bt-gold); }
+#bt-panel .bt-actor.bt-on :is(img, video) { border-color: var(--bt-gold); }
 #bt-panel .bt-note { margin: 4px 6px; color: #8a93ad; font-size: 12px; font-style: italic; }
 #bt-panel .bt-head > .fa-hand { margin: 0 2px 0 4px; font-size: 13px; }
 #bt-panel .bt-label { padding: 2px 6px 1px; font: 700 12px var(--bt-display); letter-spacing: .04em; color: var(--bt-gold); }
