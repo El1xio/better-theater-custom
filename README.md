@@ -130,6 +130,10 @@ MIT, © 2026 TitiMonky (original Better Theater). Fork changes under the same li
 
 ## Changelog
 
+### 1.4.1-custom.8
+
+- **Video portraits from Cyberpunk Alt Gallery**: a video set as an actor's portrait in the gallery now plays on stage, instead of its still image. MOV files are accepted when the browser can play them.
+
 ### 1.4.1-custom.7
 
 - **Video portraits**: MP4, WebM, M4V and OGV files can be used wherever an image can. They play muted, in a loop.

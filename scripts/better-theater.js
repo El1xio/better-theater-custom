@@ -83,6 +83,9 @@ function canEdit(user, entry) {
   return !!actorOf(entry)?.testUserPermission(user, "OWNER");
 }
 
+// Cyberpunk Alt Gallery : le portrait vidéo est dans son flag, actor.img n'en est que l'image fixe.
+const galleryVideo = actor => game.modules.get("cyberpunk-alt-gallery")?.active && actor?.flags?.["cyberpunk-alt-gallery"]?.activeVideoPortrait;
+
 // Ce qu'on affiche pour une entrée. L'image et le nom suivent la fiche en direct ; le portrait réglé dans
 // Theatre Inserts (flags.theatre.baseinsert) est repris s'il existe. Lecture directe des flags : getFlag
 // refuserait la portée « theatre » si le module est désactivé.
@@ -94,7 +97,7 @@ function describe(entry) {
   return {
     ...entry,
     rig,
-    img: rigMain(rig) || entry.img || actor?.flags?.[ID]?.portrait || actor?.flags?.["better-theater"]?.portrait || actor?.flags?.theatre?.baseinsert || actor?.img || FALLBACK_IMG,
+    img: rigMain(rig) || entry.img || actor?.flags?.[ID]?.portrait || actor?.flags?.["better-theater"]?.portrait || actor?.flags?.theatre?.baseinsert || galleryVideo(actor) || actor?.img || FALLBACK_IMG,
     name: entry.name || actor?.flags?.theatre?.name || actor?.name || "?",
     pc: !!actor?.hasPlayerOwner,
     color: player ? String(player.color?.css ?? player.color) : null
@@ -381,7 +384,7 @@ async function promptRename(entry) {
 
 /* ------------------------------------------------------- images et vidéos */
 
-const isVideo = src => /\.(mp4|m4v|webm|ogv)([?#]|$)/i.test(src);
+const isVideo = src => /\.(mp4|m4v|webm|ogv|ogg|mov)([?#]|$)/i.test(src);
 
 // Affiche src à la place de el : <img>, ou <video> muette en boucle. Renvoie l'élément en place (remplacé si le type change).
 function setMedia(el, src) {
